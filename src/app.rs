@@ -1,5 +1,6 @@
 use gpui::{
-    AppContext, Context, FocusHandle, IntoElement, ParentElement, Render, Styled, Window, div, rgba,
+    AppContext, ClipboardItem, Context, FocusHandle, IntoElement, ParentElement, Render, Styled,
+    Window, div, rgba,
 };
 use gpui::{Entity, Subscription};
 use gpui_component::input::{InputEvent, InputState};
@@ -7,6 +8,7 @@ use std::collections::HashSet;
 use std::path::PathBuf;
 use uuid::Uuid;
 
+use crate::models::item::{Item, ItemContent};
 use crate::{
     components::top_dragbar::drag_bar,
     models::workspace::Workspace,
@@ -69,19 +71,6 @@ impl PeeHole {
         self.selection_anchor = Some(id);
     }
 
-    pub fn delete_selected(&mut self) {
-        self.workspace
-            .active_session
-            .items
-            .retain(|item| !self.selected_items.contains(&item.id));
-
-        self.selected_items.clear();
-        self.selection_anchor = None;
-        self.editing_item = None;
-
-        self.persist();
-    }
-
     pub fn reorder_item(&mut self, from: Uuid, to: Uuid) {
         if from == to {
             return;
@@ -109,18 +98,44 @@ impl PeeHole {
         }
     }
 
-    pub fn open_item(&self, id: Uuid) {
-        if let Some(item) = self
+    pub fn open_item(&self, id: Uuid, cx: &mut Context<Self>) {
+        let Some(item) = self
             .workspace
             .active_session
             .items
             .iter()
             .find(|item| item.id == id)
-        {
-            if let Err(err) = open::that_detached(&item.path) {
-                eprintln!("Failed to open item: {err}");
+        else {
+            return;
+        };
+
+        match &item.content {
+            ItemContent::File { path } => {
+                if let Err(err) = open::that_detached(path) {
+                    eprintln!("Failed to open item: {err}");
+                }
+            }
+
+            ItemContent::Text { text } => {
+                cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
             }
         }
+    }
+
+    pub fn delete_selected(&mut self) {
+        self.workspace
+            .active_session
+            .items
+            .retain(|item| !self.selected_items.contains(&item.id));
+
+        self.selected_items.clear();
+        self.selection_anchor = None;
+
+        self.editing_item = None;
+        self.rename_input = None;
+        self.rename_subscription = None;
+
+        self.persist();
     }
 
     pub fn rename_label(&mut self, id: Uuid, label: String) {
@@ -151,13 +166,7 @@ impl PeeHole {
             return;
         };
 
-        let label = item.label.clone().unwrap_or_else(|| {
-            item.path
-                .file_name()
-                .unwrap_or(item.path.as_os_str())
-                .to_string_lossy()
-                .into_owned()
-        });
+        let label = item.display_label();
 
         let input = cx.new(|cx| {
             InputState::new(window, cx)
@@ -191,6 +200,7 @@ impl PeeHole {
 
         cx.notify();
     }
+
     pub fn cancel_rename(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.editing_item = None;
         self.rename_input = None;
@@ -201,20 +211,36 @@ impl PeeHole {
     }
 
     pub fn get_drag_paths(&self, id: Uuid) -> Vec<PathBuf> {
+        let is_selected = self.selected_items.contains(&id);
+
         self.workspace
             .active_session
             .items
             .iter()
             .filter(|item| {
-                if self.selected_items.contains(&id) {
+                if is_selected {
                     self.selected_items.contains(&item.id)
                 } else {
                     item.id == id
                 }
             })
-            .filter(|item| item.path.exists())
-            .map(|item| item.path.clone())
+            .filter_map(|item| item.path())
+            .filter(|path| path.exists())
+            .cloned()
             .collect()
+    }
+
+    pub fn add_text(&mut self, text: String) {
+        if text.trim().is_empty() {
+            return;
+        }
+
+        self.workspace
+            .active_session
+            .items
+            .push(Item::new_text(text));
+
+        self.persist();
     }
 }
 

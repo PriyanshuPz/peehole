@@ -1,6 +1,4 @@
-use std::path::PathBuf;
-
-use gpui::{Result, Window};
+use gpui::Window;
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};

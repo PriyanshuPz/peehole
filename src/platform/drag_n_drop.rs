@@ -2,28 +2,17 @@ use std::{os::windows::ffi::OsStrExt, path::PathBuf};
 use windows::Win32::{
     Foundation::{DRAGDROP_S_CANCEL, DRAGDROP_S_DROP, DRAGDROP_S_USEDEFAULTCURSORS, S_OK},
     System::{
-        Com::{CoTaskMemFree, IDataObject},
+        Com::IDataObject,
         Ole::{
             DROPEFFECT, DROPEFFECT_COPY, DROPEFFECT_NONE, DoDragDrop, IDropSource,
             IDropSource_Impl, OleInitialize, OleUninitialize,
         },
         SystemServices::{MK_LBUTTON, MODIFIERKEYS_FLAGS},
     },
-    UI::Shell::Common::ITEMIDLIST,
 };
 use windows_core::{BOOL, HRESULT, PCWSTR, Result, implement};
 
 use windows::Win32::UI::Shell::{BHID_DataObject, IShellItem, SHCreateItemFromParsingName};
-
-struct Pidl(*mut ITEMIDLIST);
-
-impl Drop for Pidl {
-    fn drop(&mut self) {
-        unsafe {
-            CoTaskMemFree(Some(self.0.cast()));
-        }
-    }
-}
 
 #[implement(IDropSource)]
 struct FileDropSource;

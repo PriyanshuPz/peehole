@@ -16,6 +16,7 @@ mod views {
 }
 mod models {
     pub mod item;
+    pub mod item_kind;
     pub mod session;
     pub mod workspace;
 }
@@ -45,7 +46,7 @@ fn main() {
                 },
                 |_, cx| {
                     let app = PeeHole {
-                        is_pinned_top: false,
+                        is_pinned_top: true,
                         current_page: Page::Home,
                         workspace: load_workspace().expect("Failed to load Peehole workspace"),
                         selected_items: HashSet::new(),

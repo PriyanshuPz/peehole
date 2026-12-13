@@ -1,22 +1,24 @@
 use std::collections::HashSet;
 
-use gpui::{Context, Entity, FocusHandle, IntoElement, div, prelude::*};
+use gpui::{Context, Entity, IntoElement, div, prelude::*};
 use gpui_component::input::InputState;
 use uuid::Uuid;
 
-use crate::{app::PeeHole, components::file_card::file_card, models::item::Item};
+use crate::{
+    app::PeeHole,
+    components::cards::{file_card::file_card, text_card::text_card},
+    models::item::{Item, ItemContent},
+};
 
 pub fn items_view(
     items: &[Item],
     selected_items: &HashSet<Uuid>,
-    focus: &FocusHandle,
     editing_item: Option<Uuid>,
     rename_input: Option<&Entity<InputState>>,
     cx: &mut Context<PeeHole>,
 ) -> impl IntoElement {
     div()
         .id("items-grid")
-        .track_focus(focus)
         .size_full()
         .on_click(cx.listener(|this, _, window, cx| {
             if this.editing_item.is_some() {
@@ -67,6 +69,13 @@ pub fn items_view(
                         .collect();
                 }
 
+                "v" if event.keystroke.modifiers.control => {
+                    if let Some(clipboard) = cx.read_from_clipboard() {
+                        if let Some(text) = clipboard.text() {
+                            this.add_text(text.to_string());
+                        }
+                    }
+                }
                 "escape" => {
                     this.selected_items.clear();
                     this.selection_anchor = None;
@@ -79,15 +88,22 @@ pub fn items_view(
             cx.notify();
         }))
         .children(items.iter().map(|item| {
-            file_card(
-                item,
-                selected_items.contains(&item.id),
-                if editing_item == Some(item.id) {
-                    rename_input
-                } else {
-                    None
-                },
-                cx,
-            )
+            let selected = selected_items.contains(&item.id);
+
+            let input = if editing_item == Some(item.id) {
+                rename_input
+            } else {
+                None
+            };
+
+            match &item.content {
+                ItemContent::File { path } => {
+                    file_card(item, path, selected, input, cx).into_any_element()
+                }
+
+                ItemContent::Text { text } => {
+                    text_card(item, text, selected, input, cx).into_any_element()
+                }
+            }
         }))
 }

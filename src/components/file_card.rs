@@ -1,4 +1,7 @@
 use crate::components::item_icon_mapper::item_icon;
+use crate::components::text_card::text_card;
+use crate::models::item::ItemContent;
+use crate::models::item_kind::ItemKind;
 use crate::{app::PeeHole, components::drag_item::DragItem, models::item::Item};
 use gpui::Entity;
 use gpui::{
@@ -18,18 +21,23 @@ pub fn file_card(
 ) -> impl IntoElement + use<> {
     let id = item.id;
 
-    let label = item.label.clone().unwrap_or_else(|| {
-        item.path
-            .file_name()
-            .unwrap_or(item.path.as_os_str())
-            .to_string_lossy()
-            .into_owned()
-    });
+    let label = item.display_label();
+
+    let content = match &item.content {
+        ItemContent::Text { text } => text_card(text).into_any_element(),
+
+        ItemContent::File { path } => item_icon(path).into_any_element(),
+    };
+
+    let (width, height) = match item.kind() {
+        ItemKind::Text => (228.0, 160.0),
+        _ => (110.0, 120.0),
+    };
 
     div()
         .id(id.to_string())
-        .w(px(110.0))
-        .h(px(120.0))
+        .w(px(width))
+        .h(px(height))
         .flex()
         .flex_col()
         .items_center()
@@ -49,7 +57,7 @@ pub fn file_card(
                 this.grid_focus.focus(window, cx);
 
                 if event.click_count() == 2 {
-                    this.open_item(id);
+                    this.open_item(id, cx);
                 } else {
                     let modifiers = event.modifiers();
 
@@ -76,7 +84,7 @@ pub fn file_card(
                 div()
                     .id("native-drag")
                     .cursor_pointer()
-                    .child(item_icon(&item.path))
+                    .child(content)
                     .on_mouse_down(
                         MouseButton::Left,
                         cx.listener(move |this, _, _, cx| {

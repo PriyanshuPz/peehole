@@ -83,4 +83,25 @@ pub fn drag_bar(is_pinned: bool, cx: &mut Context<PeeHole>) -> impl IntoElement 
                     }
                 })),
         )
+        .child(
+            div()
+                .id("exit-button")
+                .size(px(24.0))
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded_md()
+                .cursor_pointer()
+                .text_color(rgb(0xaaaaaa))
+                .child(
+                    svg()
+                        .path("icons/x.svg")
+                        .size(px(16.0))
+                        .text_color(rgb(0xaaaaaa)),
+                )
+                .bg(rgb(0x660F23))
+                .on_click(cx.listener(|_, _, window, _| {
+                    window.remove_window();
+                })),
+        )
 }
