@@ -1,0 +1,72 @@
+use crate::app::{Page, PeeHole};
+use crate::platform::window::{start_window_drag, toggle_window_pin};
+use gpui::{
+    Context, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled,
+    div, px, rgb, rgba,
+};
+
+pub fn drag_bar(is_pinned: bool, cx: &mut Context<PeeHole>) -> impl IntoElement {
+    div()
+        .id("drag-bar")
+        .w_full()
+        .h(px(32.0))
+        .flex()
+        .items_center()
+        .bg(rgba(0x20202066))
+        .px_2()
+        .child(
+            div()
+                .flex_1()
+                .h_full()
+                .flex()
+                .items_center()
+                .justify_center()
+                .on_mouse_down(gpui::MouseButton::Left, |_, window, _| {
+                    start_window_drag(window);
+                })
+                .child(
+                    div()
+                        .w(px(36.0))
+                        .h(px(4.0))
+                        .rounded_full()
+                        .bg(rgb(0x555555)),
+                ),
+        )
+        .child(
+            div()
+                .id("settings-button")
+                .size(px(24.0))
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded_md()
+                .cursor_pointer()
+                .text_color(rgb(0xaaaaaa))
+                .hover(|style| style.bg(rgb(0x353535)))
+                .child("⚙")
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.current_page = Page::Settings;
+                    cx.notify();
+                })),
+        )
+        .child(
+            div()
+                .id("pin-button")
+                .size(px(24.0))
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded_md()
+                .cursor_pointer()
+                .text_color(rgb(0xaaaaaa))
+                .child("📌")
+                .bg(rgb(if is_pinned { 0x2563eb } else { 0x202020 }))
+                .hover(move |style| style.bg(rgb(if is_pinned { 0x1d4ed8 } else { 0x353535 })))
+                .on_click(cx.listener(|this, _, window, cx| {
+                    if let Some(pinned) = toggle_window_pin(window) {
+                        this.is_pinned_top = pinned;
+                        cx.notify();
+                    }
+                })),
+        )
+}
