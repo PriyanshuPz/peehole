@@ -1,0 +1,1 @@
+I have created a normal window with acrylic background effect and for now a simple home page where i can drag the files that will keep file path in buffer memory.
