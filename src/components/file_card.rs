@@ -1,3 +1,4 @@
+use crate::components::item_icon_mapper::item_icon;
 use crate::{app::PeeHole, components::drag_item::DragItem, models::item::Item};
 use gpui::Entity;
 use gpui::{
@@ -5,6 +6,9 @@ use gpui::{
     StatefulInteractiveElement, Styled, div, px, rgb, rgba,
 };
 use gpui_component::input::{Input, InputState};
+
+use crate::platform::drag_n_drop::drag_files;
+use gpui::MouseButton;
 
 pub fn file_card(
     item: &Item,
@@ -21,8 +25,6 @@ pub fn file_card(
             .to_string_lossy()
             .into_owned()
     });
-
-    let icon = if item.path.is_dir() { "📁" } else { "📄" };
 
     div()
         .id(id.to_string())
@@ -69,7 +71,32 @@ pub fn file_card(
             this.reorder_item(item.id, id);
             cx.notify();
         }))
-        .child(div().text_3xl().child(icon))
+        .child(
+            div().text_3xl().child(
+                div()
+                    .id("native-drag")
+                    .cursor_pointer()
+                    .child(item_icon(&item.path))
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(move |this, _, _, cx| {
+                            cx.stop_propagation();
+
+                            let paths = this.get_drag_paths(id);
+
+                            if paths.is_empty() {
+                                return;
+                            }
+
+                            cx.defer(move |_| {
+                                if let Err(err) = drag_files(&paths) {
+                                    eprintln!("Native drag failed: {err}");
+                                }
+                            });
+                        }),
+                    ),
+            ),
+        )
         .child(if let Some(input) = rename_input {
             div()
                 .id("rename-label")

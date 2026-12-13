@@ -4,6 +4,7 @@ use gpui::{
 use gpui::{Entity, Subscription};
 use gpui_component::input::{InputEvent, InputState};
 use std::collections::HashSet;
+use std::path::PathBuf;
 use uuid::Uuid;
 
 use crate::{
@@ -197,6 +198,23 @@ impl PeeHole {
 
         self.grid_focus.focus(window, cx);
         cx.notify();
+    }
+
+    pub fn get_drag_paths(&self, id: Uuid) -> Vec<PathBuf> {
+        self.workspace
+            .active_session
+            .items
+            .iter()
+            .filter(|item| {
+                if self.selected_items.contains(&id) {
+                    self.selected_items.contains(&item.id)
+                } else {
+                    item.id == id
+                }
+            })
+            .filter(|item| item.path.exists())
+            .map(|item| item.path.clone())
+            .collect()
     }
 }
 

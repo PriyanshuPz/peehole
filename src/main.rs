@@ -7,6 +7,7 @@ use assets::Assets;
 pub mod components;
 mod storage;
 mod platform {
+    pub mod drag_n_drop;
     pub mod window;
 }
 mod views {
