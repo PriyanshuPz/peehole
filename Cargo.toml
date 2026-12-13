@@ -22,6 +22,7 @@ windows = { version = "0.101.0", features = [
 gpui = { package = "gpui-pre", version = "=0.3.16" }
 gpui_platform = { package = "gpui-pre-platform", version = "=0.3.16" }
 gpui-component = "=0.13.0"
+rust-embed = { version = "8.14.0", features = ["debug-embed"] }
 
 [profile.dev]
 debug = 0

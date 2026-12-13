@@ -190,6 +190,14 @@ impl PeeHole {
 
         cx.notify();
     }
+    pub fn cancel_rename(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.editing_item = None;
+        self.rename_input = None;
+        self.rename_subscription = None;
+
+        self.grid_focus.focus(window, cx);
+        cx.notify();
+    }
 }
 
 impl Render for PeeHole {

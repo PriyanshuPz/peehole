@@ -4397,6 +4397,7 @@ dependencies = [
  "gpui-pre-platform",
  "open",
  "raw-window-handle",
+ "rust-embed",
  "serde",
  "serde_json",
  "uuid",

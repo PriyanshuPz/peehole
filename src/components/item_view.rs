@@ -19,6 +19,10 @@ pub fn items_view(
         .track_focus(focus)
         .size_full()
         .on_click(cx.listener(|this, _, window, cx| {
+            if this.editing_item.is_some() {
+                this.cancel_rename(window, cx);
+                cx.stop_propagation();
+            }
             this.selected_items.clear();
             this.selection_anchor = None;
             this.grid_focus.focus(window, cx);
@@ -31,17 +35,10 @@ pub fn items_view(
         .gap_2()
         .overflow_y_scroll()
         .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
-            println!(
-                "Key: {:?}, selected: {}, editing: {:?}",
-                event.keystroke.key,
-                this.selected_items.len(),
-                this.editing_item,
-            );
             if this.editing_item.is_some() {
                 if event.keystroke.key == "escape" {
-                    this.editing_item = None;
+                    this.cancel_rename(window, cx);
                     cx.stop_propagation();
-                    cx.notify();
                 }
 
                 return;

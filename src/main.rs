@@ -1,7 +1,9 @@
 use std::collections::HashSet;
 
 use gpui::{App, AppContext, Bounds, QuitMode, TaskExt, WindowBounds, WindowOptions, px, size};
+mod assets;
 
+use assets::Assets;
 pub mod components;
 mod storage;
 mod platform {
@@ -26,6 +28,7 @@ use crate::{
 
 fn main() {
     application()
+        .with_assets(Assets)
         .with_quit_mode(QuitMode::LastWindowClosed)
         .run(|cx: &mut App| {
             gpui_component::init(cx);
