@@ -1,9 +1,15 @@
-use std::path::PathBuf;
-
-use gpui::{Context, IntoElement, ParentElement, Render, Styled, Window, div, rgba};
+use gpui::{
+    AppContext, Context, FocusHandle, IntoElement, ParentElement, Render, Styled, Window, div, rgba,
+};
+use gpui::{Entity, Subscription};
+use gpui_component::input::{InputEvent, InputState};
+use std::collections::HashSet;
+use uuid::Uuid;
 
 use crate::{
     components::top_dragbar::drag_bar,
+    models::workspace::Workspace,
+    storage::save_workspace,
     views::{home::home_page, settings::settings_page},
 };
 
@@ -16,7 +22,174 @@ pub enum Page {
 pub struct PeeHole {
     pub is_pinned_top: bool,
     pub current_page: Page,
-    pub items: Vec<PathBuf>,
+    pub workspace: Workspace,
+    pub selected_items: HashSet<Uuid>,
+    pub selection_anchor: Option<Uuid>,
+    pub editing_item: Option<Uuid>,
+    pub grid_focus: FocusHandle,
+
+    pub rename_input: Option<Entity<InputState>>,
+    pub rename_subscription: Option<Subscription>,
+}
+
+impl PeeHole {
+    pub fn select_item(&mut self, id: Uuid, ctrl: bool, shift: bool) {
+        if shift {
+            let items = &self.workspace.active_session.items;
+
+            let start = items
+                .iter()
+                .position(|item| Some(item.id) == self.selection_anchor);
+
+            let end = items.iter().position(|item| item.id == id);
+
+            if let (Some(a), Some(b)) = (start, end) {
+                if !ctrl {
+                    self.selected_items.clear();
+                }
+
+                for item in &items[a.min(b)..=a.max(b)] {
+                    self.selected_items.insert(item.id);
+                }
+
+                return;
+            }
+        }
+
+        if ctrl {
+            if !self.selected_items.remove(&id) {
+                self.selected_items.insert(id);
+            }
+        } else {
+            self.selected_items.clear();
+            self.selected_items.insert(id);
+        }
+
+        self.selection_anchor = Some(id);
+    }
+
+    pub fn delete_selected(&mut self) {
+        self.workspace
+            .active_session
+            .items
+            .retain(|item| !self.selected_items.contains(&item.id));
+
+        self.selected_items.clear();
+        self.selection_anchor = None;
+        self.editing_item = None;
+
+        self.persist();
+    }
+
+    pub fn reorder_item(&mut self, from: Uuid, to: Uuid) {
+        if from == to {
+            return;
+        }
+
+        let items = &mut self.workspace.active_session.items;
+
+        let Some(from_index) = items.iter().position(|item| item.id == from) else {
+            return;
+        };
+
+        let Some(to_index) = items.iter().position(|item| item.id == to) else {
+            return;
+        };
+
+        let item = items.remove(from_index);
+        items.insert(to_index, item);
+
+        self.persist();
+    }
+
+    pub fn persist(&self) {
+        if let Err(err) = save_workspace(&self.workspace) {
+            eprintln!("Failed to save workspace: {err}");
+        }
+    }
+
+    pub fn open_item(&self, id: Uuid) {
+        if let Some(item) = self
+            .workspace
+            .active_session
+            .items
+            .iter()
+            .find(|item| item.id == id)
+        {
+            if let Err(err) = open::that_detached(&item.path) {
+                eprintln!("Failed to open item: {err}");
+            }
+        }
+    }
+
+    pub fn rename_label(&mut self, id: Uuid, label: String) {
+        if let Some(item) = self
+            .workspace
+            .active_session
+            .items
+            .iter_mut()
+            .find(|item| item.id == id)
+        {
+            let label = label.trim().to_owned();
+
+            item.label = if label.is_empty() { None } else { Some(label) };
+        }
+
+        self.editing_item = None;
+        self.persist();
+    }
+
+    pub fn start_rename(&mut self, id: Uuid, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(item) = self
+            .workspace
+            .active_session
+            .items
+            .iter()
+            .find(|item| item.id == id)
+        else {
+            return;
+        };
+
+        let label = item.label.clone().unwrap_or_else(|| {
+            item.path
+                .file_name()
+                .unwrap_or(item.path.as_os_str())
+                .to_string_lossy()
+                .into_owned()
+        });
+
+        let input = cx.new(|cx| {
+            InputState::new(window, cx)
+                .default_value(label)
+                .placeholder("Enter label")
+        });
+
+        self.rename_subscription = Some(cx.subscribe_in(
+            &input,
+            window,
+            move |this, input, event: &InputEvent, window, cx| {
+                if matches!(event, InputEvent::PressEnter { .. }) {
+                    let value = input.read(cx).value().to_string();
+
+                    this.rename_label(id, value);
+                    this.rename_input = None;
+                    this.rename_subscription = None;
+
+                    this.grid_focus.focus(window, cx);
+                    cx.notify();
+                }
+            },
+        ));
+
+        self.editing_item = Some(id);
+        self.rename_input = Some(input.clone());
+
+        input.update(cx, |state, cx| {
+            state.focus(window, cx);
+        });
+
+        cx.notify();
+    }
 }
 
 impl Render for PeeHole {
@@ -27,9 +200,20 @@ impl Render for PeeHole {
             .flex_col()
             .bg(rgba(0x17171780))
             .child(drag_bar(self.is_pinned_top, cx))
-            .child(div().flex_1().child(match self.current_page {
-                Page::Home => home_page(&self.items, window, cx).into_any_element(),
-                Page::Settings => settings_page(cx).into_any_element(),
-            }))
+            .child(
+                div().flex_1().child(match self.current_page {
+                    Page::Home => home_page(
+                        &self.workspace,
+                        &self.selected_items,
+                        &self.grid_focus,
+                        self.editing_item,
+                        self.rename_input.as_ref(),
+                        window,
+                        cx,
+                    )
+                    .into_any_element(),
+                    Page::Settings => settings_page(cx).into_any_element(),
+                }),
+            )
     }
 }

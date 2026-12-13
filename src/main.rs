@@ -1,6 +1,9 @@
+use std::collections::HashSet;
+
 use gpui::{App, AppContext, Bounds, QuitMode, TaskExt, WindowBounds, WindowOptions, px, size};
 
-mod components;
+pub mod components;
+mod storage;
 mod platform {
     pub mod window;
 }
@@ -8,15 +11,24 @@ mod views {
     pub mod home;
     pub mod settings;
 }
+mod models {
+    pub mod item;
+    pub mod session;
+    pub mod workspace;
+}
 mod app;
 use gpui_platform::application;
 
-use crate::app::{Page, PeeHole};
+use crate::{
+    app::{Page, PeeHole},
+    storage::load_workspace,
+};
 
 fn main() {
     application()
         .with_quit_mode(QuitMode::LastWindowClosed)
         .run(|cx: &mut App| {
+            gpui_component::init(cx);
             let bounds = Bounds::centered(None, size(px(500.0), px(500.0)), cx);
             cx.open_window(
                 WindowOptions {
@@ -28,11 +40,18 @@ fn main() {
                     ..Default::default()
                 },
                 |_, cx| {
-                    cx.new(|_| PeeHole {
+                    let app = PeeHole {
                         is_pinned_top: false,
                         current_page: Page::Home,
-                        items: Vec::new(),
-                    })
+                        workspace: load_workspace().expect("Failed to load Peehole workspace"),
+                        selected_items: HashSet::new(),
+                        selection_anchor: None,
+                        editing_item: None,
+                        grid_focus: cx.focus_handle(),
+                        rename_input: None,
+                        rename_subscription: None,
+                    };
+                    cx.new(|_| app)
                 },
             )
             .detach_and_log_err(cx);

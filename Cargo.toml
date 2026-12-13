@@ -4,15 +4,24 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-gpui = "0.3.0"
-gpui_platform = { version = "0.3.0", features = ["font-kit", "wayland", "x11"] }
+chrono = { version = "0.4.46", features = ["serde"] }
+directories = "6.0.0"
+
+open = "5.4.5"
 raw-window-handle = "0.6.2"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+uuid = { version = "1.29.3", features = ["v4", "serde"] }
 windows = { version = "0.101.0", features = [
     "Win32_Foundation",
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_WindowsAndMessaging"
 ]}
 
+
+gpui = { package = "gpui-pre", version = "=0.3.16" }
+gpui_platform = { package = "gpui-pre-platform", version = "=0.3.16" }
+gpui-component = "=0.13.0"
 
 [profile.dev]
 debug = 0

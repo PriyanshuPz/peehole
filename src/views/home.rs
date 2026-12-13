@@ -1,12 +1,26 @@
-use std::path::PathBuf;
+use std::{collections::HashSet, ffi::OsStr};
 
-use gpui::{Context, ExternalPaths, IntoElement, Window, div, prelude::*, px, rgb, rgba};
+use gpui::{
+    Context, Entity, ExternalPaths, FocusHandle, IntoElement, Window, div, prelude::*, rgb, rgba,
+};
+use gpui_component::input::InputState;
+use uuid::Uuid;
 
-use crate::app::PeeHole;
+use crate::{
+    app::PeeHole,
+    components::item_view::items_view,
+    models::{item::Item, workspace::Workspace},
+    storage::save_workspace,
+};
 
 pub fn home_page(
-    items: &[PathBuf],
+    workspace: &Workspace,
+    selected_items: &HashSet<Uuid>,
+    focus: &FocusHandle,
+    editing_item: Option<Uuid>,
+    rename_input: Option<&Entity<InputState>>,
     _window: &mut Window,
+
     cx: &mut Context<PeeHole>,
 ) -> impl IntoElement {
     div()
@@ -17,18 +31,37 @@ pub fn home_page(
         .p_3()
         .drag_over(|style, _: &ExternalPaths, _, _| style.bg(rgba(0x2563EB20)))
         .on_drop(cx.listener(|this, paths: &ExternalPaths, _, cx| {
+            let items = &mut this.workspace.active_session.items;
+
             for path in paths.paths() {
-                if !this.items.contains(path) {
-                    this.items.push(path.clone());
+                if !items.iter().any(|item| &item.path == path) {
+                    let name = path
+                        .file_name()
+                        .unwrap_or(OsStr::new("untitled"))
+                        .to_string_lossy()
+                        .into_owned();
+                    items.push(Item::new(path.clone(), name));
                 }
+            }
+
+            if let Err(err) = save_workspace(&this.workspace) {
+                eprintln!("Failed to save workspace: {err}");
             }
 
             cx.notify();
         }))
-        .child(if items.is_empty() {
+        .child(if workspace.active_session.items.is_empty() {
             empty_view().into_any_element()
         } else {
-            items_view(items).into_any_element()
+            items_view(
+                &workspace.active_session.items,
+                selected_items,
+                focus,
+                editing_item,
+                rename_input,
+                cx,
+            )
+            .into_any_element()
         })
 }
 
@@ -56,33 +89,4 @@ fn empty_view() -> impl IntoElement {
                 .text_color(rgb(0x888888))
                 .child("Drag files or folders into Peehole"),
         )
-}
-
-fn items_view(items: &[PathBuf]) -> impl IntoElement {
-    div()
-        .id("items-list")
-        .size_full()
-        .flex()
-        .flex_col()
-        .gap_2()
-        .overflow_y_scroll()
-        .children(items.iter().map(|path| {
-            let name = path
-                .file_name()
-                .unwrap_or(path.as_os_str())
-                .to_string_lossy()
-                .into_owned();
-
-            div()
-                .w_full()
-                .h(px(48.0))
-                .flex()
-                .items_center()
-                .gap_3()
-                .px_3()
-                .rounded_md()
-                .bg(rgba(0xFFFFFF08))
-                .child("📄")
-                .child(div().text_sm().text_color(rgb(0xdddddd)).child(name))
-        }))
 }

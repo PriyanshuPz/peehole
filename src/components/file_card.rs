@@ -1,0 +1,103 @@
+use crate::{app::PeeHole, components::drag_item::DragItem, models::item::Item};
+use gpui::Entity;
+use gpui::{
+    AppContext, Context, InteractiveElement, IntoElement, ParentElement,
+    StatefulInteractiveElement, Styled, div, px, rgb, rgba,
+};
+use gpui_component::input::{Input, InputState};
+
+pub fn file_card(
+    item: &Item,
+    selected: bool,
+    rename_input: Option<&Entity<InputState>>,
+    cx: &mut Context<PeeHole>,
+) -> impl IntoElement + use<> {
+    let id = item.id;
+
+    let label = item.label.clone().unwrap_or_else(|| {
+        item.path
+            .file_name()
+            .unwrap_or(item.path.as_os_str())
+            .to_string_lossy()
+            .into_owned()
+    });
+
+    let icon = if item.path.is_dir() { "📁" } else { "📄" };
+
+    div()
+        .id(id.to_string())
+        .w(px(110.0))
+        .h(px(120.0))
+        .flex()
+        .flex_col()
+        .items_center()
+        .justify_center()
+        .gap_2()
+        .p_2()
+        .rounded_lg()
+        .cursor_pointer()
+        .border_1()
+        .border_color(rgba(if selected { 0x2563EBFF } else { 0xFFFFFF00 }))
+        .bg(rgba(if selected { 0x2563EB30 } else { 0xFFFFFF08 }))
+        .hover(|style| style.bg(rgba(0xFFFFFF15)))
+        .on_click(
+            cx.listener(move |this, event: &gpui::ClickEvent, window, cx| {
+                cx.stop_propagation();
+
+                this.grid_focus.focus(window, cx);
+
+                if event.click_count() == 2 {
+                    this.open_item(id);
+                } else {
+                    let modifiers = event.modifiers();
+
+                    this.select_item(id, modifiers.control, modifiers.shift);
+                }
+
+                cx.notify();
+            }),
+        )
+        .on_drag(
+            DragItem {
+                id,
+                label: label.clone(),
+            },
+            |item, _, _, cx| cx.new(|_| item.clone()),
+        )
+        .drag_over(|style, _: &DragItem, _, _| style.border_color(rgb(0x2563EB)))
+        .on_drop(cx.listener(move |this, item: &DragItem, _, cx| {
+            this.reorder_item(item.id, id);
+            cx.notify();
+        }))
+        .child(div().text_3xl().child(icon))
+        .child(if let Some(input) = rename_input {
+            div()
+                .id("rename-label")
+                .w_full()
+                .on_mouse_down(gpui::MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                .on_click(|_, _, cx| {
+                    cx.stop_propagation();
+                })
+                .child(Input::new(input).appearance(false))
+                .into_any_element()
+        } else {
+            div()
+                .id("item-label")
+                .w_full()
+                .text_center()
+                .text_xs()
+                .truncate()
+                .cursor_text()
+                .text_color(rgb(0xaaaaaa))
+                .child(label)
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    cx.stop_propagation();
+
+                    this.selected_items.clear();
+                    this.selected_items.insert(id);
+
+                    this.start_rename(id, window, cx);
+                }))
+                .into_any_element()
+        })
+}
