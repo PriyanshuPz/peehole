@@ -39,8 +39,8 @@ if ($Status) {
 
 $Branch = git branch --show-current
 
-if ($Branch -ne "main") {
-    throw "Releases must be created from the main branch"
+if ($Branch -ne "master") {
+    throw "Releases must be created from the master branch"
 }
 
 $CargoPath = Join-Path $Root "Cargo.toml"
