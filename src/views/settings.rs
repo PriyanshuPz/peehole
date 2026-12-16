@@ -91,7 +91,6 @@ pub fn settings_page(
                 })),
         )
         .child(div().text_xl().text_color(rgb(0xeeeeee)).child("Settings"))
-        .child(section_title("WINDOW BEHAVIOR"))
         .child(
             div()
                 .flex()
@@ -225,7 +224,7 @@ pub fn settings_page(
                 .justify_between()
                 .text_xs()
                 .text_color(rgb(0x777777))
-                .child("Peehole")
-                .child(concat!("v", env!("CARGO_PKG_VERSION"))),
+                .child(crate::version::APP_NAME)
+                .child(format!("v{}", crate::version::APP_VERSION)),
         )
 }
