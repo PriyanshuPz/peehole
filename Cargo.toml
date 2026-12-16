@@ -1,6 +1,6 @@
 [package]
 name = "peehole"
-version = "0.1.0"
+version = "0.1.1"
 description = "A quick-access desktop shelf for files and text."
 authors = ["Priyanshu Verma"]
 repository = "https://github.com/P8labs/peehole"
