@@ -38,3 +38,38 @@ pub fn save_workspace(workspace: &Workspace) -> io::Result<()> {
 
     Ok(())
 }
+
+use crate::models::settings::Settings;
+
+fn settings_path() -> io::Result<PathBuf> {
+    let dirs = ProjectDirs::from("in", "P8labs", "Peehole")
+        .ok_or_else(|| io::Error::other("Cannot locate config directory"))?;
+
+    Ok(dirs.config_dir().join("settings.json"))
+}
+
+pub fn load_settings() -> io::Result<Settings> {
+    let path = settings_path()?;
+
+    match fs::read_to_string(path) {
+        Ok(content) => serde_json::from_str(&content).map_err(io::Error::other),
+
+        Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(Settings::default()),
+
+        Err(err) => Err(err),
+    }
+}
+
+pub fn save_settings(settings: &Settings) -> io::Result<()> {
+    let path = settings_path()?;
+
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+
+    let content = serde_json::to_string_pretty(settings).map_err(io::Error::other)?;
+
+    fs::write(path, content)?;
+
+    Ok(())
+}

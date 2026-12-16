@@ -8,6 +8,8 @@ pub mod components;
 mod storage;
 mod platform {
     pub mod drag_n_drop;
+    pub mod hotkey;
+    pub mod tray;
     pub mod window;
 }
 mod views {
@@ -18,6 +20,7 @@ mod models {
     pub mod item;
     pub mod item_kind;
     pub mod session;
+    pub mod settings;
     pub mod workspace;
 }
 mod app;
@@ -25,7 +28,8 @@ use gpui_platform::application;
 
 use crate::{
     app::{Page, PeeHole},
-    storage::load_workspace,
+    platform::{hotkey::register_hotkey, window::set_window_pin},
+    storage::{load_settings, load_workspace},
 };
 
 fn main() {
@@ -40,13 +44,46 @@ fn main() {
                     window_bounds: Some(WindowBounds::Windowed(bounds)),
                     titlebar: None,
                     is_movable: true,
-                    window_min_size: Some(size(px(200.0), px(300.0))),
+                    window_min_size: Some(size(px(48.0), px(48.0))),
                     window_background: gpui::WindowBackgroundAppearance::Blurred,
                     ..Default::default()
                 },
-                |_, cx| {
+                |window, cx| {
+                    let (settings, mut settings_error) = match load_settings() {
+                        Ok(settings) => (settings, None),
+
+                        Err(err) => (
+                            Default::default(),
+                            Some(format!("Failed to load settings: {err}")),
+                        ),
+                    };
+
+                    let tray_available = crate::platform::tray::init_tray(window);
+
+                    if !tray_available {
+                        eprintln!("Failed to initialize system tray");
+                    }
+
+                    let hotkey_registered = tray_available
+                        && settings.hotkey_enabled
+                        && register_hotkey(window, settings.hotkey);
+
+                    if settings.hotkey_enabled && !hotkey_registered {
+                        settings_error = Some("Failed to register global shortcut.".into());
+                    }
+
+                    let is_pinned_top = if set_window_pin(window, settings.default_pin).is_some() {
+                        settings.default_pin
+                    } else {
+                        crate::platform::window::is_window_pinned(window).unwrap_or(false)
+                    };
+
                     let app = PeeHole {
-                        is_pinned_top: true,
+                        settings,
+                        settings_error,
+                        hotkey_registered,
+                        tray_available,
+                        is_pinned_top: is_pinned_top,
                         current_page: Page::Home,
                         workspace: load_workspace().expect("Failed to load Peehole workspace"),
                         selected_items: HashSet::new(),

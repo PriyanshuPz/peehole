@@ -1,5 +1,5 @@
 use crate::app::{Page, PeeHole};
-use crate::platform::window::{start_window_drag, toggle_window_pin};
+use crate::platform::window::{hide_window, start_window_drag, toggle_window_pin};
 use gpui::{
     Context, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled,
     div, px, rgb, rgba, svg,
@@ -10,6 +10,7 @@ pub fn drag_bar(is_pinned: bool, cx: &mut Context<PeeHole>) -> impl IntoElement 
         .id("drag-bar")
         .w_full()
         .h(px(32.0))
+        .flex_shrink_0()
         .flex()
         .items_center()
         .bg(rgba(0x20202066))
@@ -50,7 +51,11 @@ pub fn drag_bar(is_pinned: bool, cx: &mut Context<PeeHole>) -> impl IntoElement 
                         .text_color(rgb(0xaaaaaa)),
                 )
                 .on_click(cx.listener(|this, _, _, cx| {
-                    this.current_page = Page::Settings;
+                    if this.current_page == Page::Home {
+                        this.current_page = Page::Settings;
+                    } else {
+                        this.current_page = Page::Home;
+                    }
                     cx.notify();
                 })),
         )
@@ -85,7 +90,7 @@ pub fn drag_bar(is_pinned: bool, cx: &mut Context<PeeHole>) -> impl IntoElement 
         )
         .child(
             div()
-                .id("exit-button")
+                .id("min-button")
                 .size(px(24.0))
                 .flex()
                 .items_center()
@@ -99,9 +104,13 @@ pub fn drag_bar(is_pinned: bool, cx: &mut Context<PeeHole>) -> impl IntoElement 
                         .size(px(16.0))
                         .text_color(rgb(0xaaaaaa)),
                 )
-                .bg(rgb(0x660F23))
-                .on_click(cx.listener(|_, _, window, _| {
-                    window.remove_window();
+                .bg(rgb(0x202020))
+                .on_click(cx.listener(|this, _, window, _| {
+                    if this.settings.close_to_quit || !this.tray_available {
+                        window.remove_window();
+                    } else {
+                        hide_window(window);
+                    }
                 })),
         )
 }
