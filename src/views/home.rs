@@ -10,7 +10,7 @@ pub fn home_page(
     workspace: &Workspace,
     selected_items: &HashSet<Uuid>,
     focus: &FocusHandle,
-    editing_item: Option<Uuid>,
+    renaming_item: Option<Uuid>,
     rename_input: Option<&Entity<InputState>>,
     window: &mut Window,
     cx: &mut Context<PeeHole>,
@@ -26,7 +26,7 @@ pub fn home_page(
             this.grid_focus.focus(window, cx);
         }))
         .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, _, cx| {
-            if this.editing_item.is_some() {
+            if this.rename_input.is_some() {
                 return;
             }
 
@@ -45,10 +45,10 @@ pub fn home_page(
         } else {
             items_view(
                 &workspace.active_session.items,
-                selected_items,
-                editing_item,
-                rename_input,
                 focus,
+                selected_items,
+                renaming_item,
+                rename_input,
                 window,
                 cx,
             )
