@@ -1,6 +1,4 @@
-use std::{fs, process::Command};
-
-use gpui::{ClipboardItem, Context, div, prelude::*, rgb};
+use gpui::{Context, div, prelude::*, rgb};
 
 use crate::{app::PeeHole, components::item_card::item_card, models::item::Item};
 
@@ -18,9 +16,6 @@ pub fn text_card(
     if count > preview_limit {
         preview.push('…');
     }
-
-    let full_text = text.to_owned();
-    let id = item.id;
 
     item_card(item, selected, cx)
         .size_full()
@@ -53,24 +48,4 @@ pub fn text_card(
                 .text_color(rgb(0x777777))
                 .child(format!("{count} chars")),
         )
-        .on_click(cx.listener(move |_, event: &gpui::ClickEvent, _, cx| {
-            cx.stop_propagation();
-
-            if event.click_count() == 2 {
-                let path = std::env::temp_dir().join(format!("peehole-{id}.txt"));
-
-                match fs::write(&path, &full_text) {
-                    Ok(_) => {
-                        if let Err(err) = Command::new("notepad.exe").arg(&path).spawn() {
-                            eprintln!("Failed to open Notepad: {err}");
-                        }
-                    }
-                    Err(err) => {
-                        eprintln!("Failed to write text: {err}");
-                    }
-                }
-            } else if event.click_count() == 1 {
-                cx.write_to_clipboard(ClipboardItem::new_string(full_text.clone()));
-            }
-        }))
 }

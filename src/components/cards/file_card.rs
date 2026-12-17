@@ -1,12 +1,11 @@
 use std::path::Path;
 
-use gpui::{Context, MouseButton, div, prelude::*, rgb};
+use gpui::{Context, div, prelude::*, rgb};
 
 use crate::{
     app::PeeHole,
     components::{item_card::item_card, item_icon_mapper::item_icon},
     models::item::Item,
-    platform::drag_n_drop::drag_files,
 };
 
 pub fn file_card(
@@ -15,8 +14,6 @@ pub fn file_card(
     selected: bool,
     cx: &mut Context<PeeHole>,
 ) -> gpui::Stateful<gpui::Div> {
-    let id = item.id;
-
     let kind = item.kind();
 
     let size = file_size(path);
@@ -56,24 +53,6 @@ pub fn file_card(
                 .justify_center()
                 .overflow_hidden()
                 .child(item_icon(path)),
-        )
-        .on_mouse_down(
-            MouseButton::Left,
-            cx.listener(move |this, _, _, cx| {
-                cx.stop_propagation();
-
-                let paths = this.get_drag_paths(id);
-
-                if paths.is_empty() {
-                    return;
-                }
-
-                cx.defer(move |_| {
-                    if let Err(err) = drag_files(&paths) {
-                        eprintln!("Drag failed: {err}");
-                    }
-                });
-            }),
         )
 }
 

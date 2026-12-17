@@ -1,14 +1,11 @@
 use gpui::{
-    AppContext, Context, InteractiveElement, ParentElement, StatefulInteractiveElement, Styled,
-    div, rgb, rgba,
+    Context, Entity, InteractiveElement, IntoElement, MouseButton, ParentElement,
+    StatefulInteractiveElement, Styled, div, rgb, rgba,
 };
 
-use crate::{
-    app::PeeHole,
-    components::drag_item::DragItem,
-    models::item::{Item, ItemContent},
-    platform::drag_n_drop::drag_text,
-};
+use gpui_component::input::{Input, InputState};
+
+use crate::{app::PeeHole, models::item::Item};
 
 pub fn item_card(
     item: &Item,
@@ -16,18 +13,14 @@ pub fn item_card(
     cx: &mut Context<PeeHole>,
 ) -> gpui::Stateful<gpui::Div> {
     let id = item.id;
-    let label = item.display_label();
-
-    let native_text = match &item.content {
-        ItemContent::Text { text } => Some(text.clone()),
-        _ => None,
-    };
 
     div()
         .id(id.to_string())
         .flex()
         .flex_col()
         .size_full()
+        .min_w_0()
+        .min_h_0()
         .flex_shrink_0()
         .overflow_hidden()
         .rounded_lg()
@@ -35,57 +28,61 @@ pub fn item_card(
         .border_1()
         .border_color(rgba(if selected { 0x2563EBFF } else { 0xFFFFFF12 }))
         .bg(rgba(if selected { 0x2563EB20 } else { 0xFFFFFF08 }))
-        .hover(|style| style.bg(rgba(0xFFFFFF12)))
+        .hover(move |style| style.bg(rgba(if selected { 0x2563EB30 } else { 0xFFFFFF12 })))
+        .on_mouse_down(
+            MouseButton::Left,
+            cx.listener(move |this, event: &gpui::MouseDownEvent, _, cx| {
+                this.begin_pending_drag(id, event.position);
+
+                cx.stop_propagation();
+            }),
+        )
         .on_click(
             cx.listener(move |this, event: &gpui::ClickEvent, window, cx| {
+                this.cancel_pending_drag();
                 cx.stop_propagation();
+
+                if this.editing_item == Some(id) {
+                    return;
+                }
+
+                if this.editing_item.is_some() {
+                    this.cancel_rename(window, cx);
+                }
 
                 this.grid_focus.focus(window, cx);
 
-                if event.click_count() == 2 {
-                    this.open_item(id, cx);
-                } else {
-                    let modifiers = event.modifiers();
+                let modifiers = event.modifiers();
 
-                    this.select_item(id, modifiers.control, modifiers.shift);
+                match event.click_count() {
+                    1 => {
+                        this.select_item(id, modifiers.control, modifiers.shift);
+                    }
+
+                    2 => {
+                        this.open_item(id, cx);
+                    }
+
+                    _ => {}
                 }
 
                 cx.notify();
             }),
         )
-        .on_drag(DragItem { id, label }, move |item, _, _, cx| {
-            if let Some(text) = native_text.clone() {
-                cx.defer(move |_| {
-                    if let Err(err) = drag_text(&text) {
-                        eprintln!("Text drag failed: {err}");
-                    }
-                });
-            }
-
-            cx.new(|_| item.clone())
-        })
-        .drag_over(|style, _: &DragItem, _, _| style.border_color(rgb(0x2563EB)))
-        .on_drop(cx.listener(move |this, item: &DragItem, _, cx| {
-            this.reorder_item(item.id, id);
-            cx.notify();
-        }))
 }
-
-use gpui::{Entity, IntoElement, MouseButton};
-use gpui_component::input::{Input, InputState};
 
 pub fn card_label(
     item: &Item,
     rename_input: Option<&Entity<InputState>>,
-    cx: &mut Context<PeeHole>,
+    _cx: &mut Context<PeeHole>,
 ) -> impl IntoElement + use<> {
-    let id = item.id;
     let label = item.display_label();
 
     if let Some(input) = rename_input {
         div()
             .id("rename-label")
             .w_full()
+            .min_w_0()
             .on_mouse_down(MouseButton::Left, |_, _, cx| {
                 cx.stop_propagation();
             })
@@ -96,22 +93,12 @@ pub fn card_label(
             .into_any_element()
     } else {
         div()
-            .id("item-label")
             .w_full()
+            .min_w_0()
             .text_sm()
             .truncate()
-            .cursor_text()
             .text_color(rgb(0xdddddd))
             .child(label)
-            .on_click(cx.listener(move |this, _, window, cx| {
-                cx.stop_propagation();
-
-                this.selected_items.clear();
-                this.selected_items.insert(id);
-                this.selection_anchor = Some(id);
-
-                this.start_rename(id, window, cx);
-            }))
             .into_any_element()
     }
 }

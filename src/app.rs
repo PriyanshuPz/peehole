@@ -1,18 +1,20 @@
 use gpui::{
-    AppContext, ClipboardItem, Context, FocusHandle, IntoElement, ParentElement, Render, Styled,
-    Task, Window, div, rgba,
+    AppContext, Context, FocusHandle, InteractiveElement, IntoElement, MouseButton, ParentElement,
+    Pixels, Point, Render, Styled, Task, Window, div, rgba,
 };
 use gpui::{Entity, Subscription};
 use gpui_component::input::{InputEvent, InputState};
 use std::collections::HashSet;
+use std::fs;
 use std::path::PathBuf;
 use std::sync::mpsc;
 use std::time::Duration;
 use uuid::Uuid;
 
+use crate::models::drag::PendingDrag;
 use crate::models::item::{Item, ItemContent};
 use crate::models::settings::{Hotkey, Settings};
-use crate::platform::drag_n_drop::{DropContent, DropRegistration};
+use crate::platform::drag_n_drop::{DropContent, DropRegistration, drag_files, drag_text};
 use crate::platform::hotkey::{register_hotkey, unregister_hotkey};
 use crate::platform::window::register_drop_target;
 use crate::storage::save_settings;
@@ -30,6 +32,8 @@ pub enum Page {
 }
 
 pub struct PeeHole {
+    pub pending_drag: Option<PendingDrag>,
+
     pub is_pinned_top: bool,
     pub current_page: Page,
 
@@ -107,6 +111,85 @@ impl PeeHole {
                     .await;
             }
         }));
+    }
+
+    pub fn begin_pending_drag(&mut self, id: Uuid, position: Point<Pixels>) {
+        self.pending_drag = None;
+
+        if self.editing_item.is_some() {
+            return;
+        }
+
+        self.pending_drag = Some(PendingDrag::new(id, position));
+    }
+
+    pub fn cancel_pending_drag(&mut self) {
+        self.pending_drag = None;
+    }
+
+    pub fn update_pending_drag(&mut self, position: Point<Pixels>, cx: &mut Context<Self>) {
+        let Some(pending) = self.pending_drag else {
+            return;
+        };
+
+        if !pending.threshold_reached(position) {
+            return;
+        }
+
+        // Consume the pending drag before starting Windows OLE.
+        self.pending_drag = None;
+
+        if self.editing_item.is_some() {
+            return;
+        }
+
+        let id = pending.item_id;
+
+        if !self.selected_items.contains(&id) {
+            self.select_item(id, false, false);
+        }
+
+        self.start_native_drag(id, cx);
+
+        cx.notify();
+    }
+
+    fn start_native_drag(&self, id: Uuid, cx: &mut Context<Self>) {
+        let Some(item) = self
+            .workspace
+            .active_session
+            .items
+            .iter()
+            .find(|item| item.id == id)
+        else {
+            return;
+        };
+
+        match &item.content {
+            ItemContent::File { .. } => {
+                let paths = self.get_drag_paths(id);
+
+                if paths.is_empty() {
+                    return;
+                }
+
+                cx.defer(move |_| {
+                    if let Err(err) = drag_files(&paths) {
+                        eprintln!("File drag failed: {err}");
+                    }
+                });
+            }
+
+            ItemContent::Text { text } => {
+                let text = text.clone();
+
+                cx.defer(move |_| {
+                    if let Err(err) = drag_text(&text) {
+                        eprintln!("Text drag failed: {err}");
+                    }
+                });
+            }
+        }
     }
 
     pub fn change_hotkey(&mut self, hotkey: Hotkey, window: &Window, cx: &mut Context<Self>) {
@@ -218,34 +301,13 @@ impl PeeHole {
         self.selection_anchor = Some(id);
     }
 
-    pub fn reorder_item(&mut self, from: Uuid, to: Uuid) {
-        if from == to {
-            return;
-        }
-
-        let items = &mut self.workspace.active_session.items;
-
-        let Some(from_index) = items.iter().position(|item| item.id == from) else {
-            return;
-        };
-
-        let Some(to_index) = items.iter().position(|item| item.id == to) else {
-            return;
-        };
-
-        let item = items.remove(from_index);
-        items.insert(to_index, item);
-
-        self.persist();
-    }
-
     pub fn persist(&self) {
         if let Err(err) = save_workspace(&self.workspace) {
             eprintln!("Failed to save workspace: {err}");
         }
     }
 
-    pub fn open_item(&self, id: Uuid, cx: &mut Context<Self>) {
+    pub fn open_item(&self, id: Uuid, _cx: &mut Context<Self>) {
         let Some(item) = self
             .workspace
             .active_session
@@ -264,7 +326,17 @@ impl PeeHole {
             }
 
             ItemContent::Text { text } => {
-                cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
+                let path = std::env::temp_dir().join(format!("peehole-{id}.txt"));
+                match fs::write(&path, &text) {
+                    Ok(_) => {
+                        if let Err(err) = open::that_detached(path) {
+                            eprintln!("Failed to open item: {err}");
+                        }
+                    }
+                    Err(err) => {
+                        eprintln!("Failed to write text: {err}");
+                    }
+                }
             }
         }
     }
@@ -426,10 +498,24 @@ impl PeeHole {
 impl Render for PeeHole {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         div()
+            .id("peehole-root")
             .size_full()
             .flex()
             .flex_col()
             .bg(rgba(0x17171780))
+            .on_mouse_move(cx.listener(|this, event: &gpui::MouseMoveEvent, _, cx| {
+                if event.pressed_button == Some(MouseButton::Left) {
+                    this.update_pending_drag(event.position, cx);
+                } else {
+                    this.cancel_pending_drag();
+                }
+            }))
+            .on_mouse_up(
+                MouseButton::Left,
+                cx.listener(|this, _, _, _| {
+                    this.cancel_pending_drag();
+                }),
+            )
             .child(drag_bar(self.is_pinned_top, cx))
             .child(
                 div().flex_1().min_h_0().w_full().overflow_hidden().child(
