@@ -49,10 +49,10 @@ fn flush_columns(rows: &mut Vec<AnyElement>, columns: &mut [Vec<AnyElement>]) {
 
 pub fn items_view(
     items: &[Item],
-    selected_items: &HashSet<Uuid>,
-    editing_item: Option<Uuid>,
-    rename_input: Option<&Entity<InputState>>,
     grid_focus: &FocusHandle,
+    selected_items: &HashSet<Uuid>,
+    renaming_item: Option<Uuid>,
+    rename_input: Option<&Entity<InputState>>,
     window: &Window,
     cx: &mut Context<PeeHole>,
 ) -> impl IntoElement {
@@ -71,17 +71,21 @@ pub fn items_view(
     for item in items {
         let selected = selected_items.contains(&item.id);
 
-        let item_rename_input = if editing_item == Some(item.id) {
+        let item_rename_input = if renaming_item == Some(item.id) {
             rename_input
         } else {
             None
         };
 
-        let size = match &item.content {
+        let mut size = match &item.content {
             ItemContent::File { .. } => layout.file_size(),
 
             ItemContent::Text { text } => layout.text_size(text),
         };
+
+        if matches!(&item.content, ItemContent::Text { .. }) && item_rename_input.is_some() {
+            size.height = size.height.max(280.0);
+        }
 
         let card = match &item.content {
             ItemContent::File { path } => file_card(item, path, selected, cx)
@@ -91,7 +95,6 @@ pub fn items_view(
                         .flex()
                         .flex_col()
                         .flex_shrink_0()
-                        .gap_1()
                         .child(card_label(item, item_rename_input, cx)),
                 )
                 .into_any_element(),
@@ -157,9 +160,18 @@ pub fn items_view(
             cx.notify();
         }))
         .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
-            if this.editing_item.is_some() {
+            if this.rename_input.is_some() {
                 if event.keystroke.key == "escape" {
                     this.cancel_rename(window, cx);
+                    cx.stop_propagation();
+                }
+
+                return;
+            }
+
+            if this.editing_text_item.is_some() {
+                if event.keystroke.key == "escape" {
+                    this.cancel_text_edit(window, cx);
                     cx.stop_propagation();
                 }
 
@@ -174,7 +186,21 @@ pub fn items_view(
                 "f2" => {
                     if this.selected_items.len() == 1 {
                         if let Some(id) = this.selected_items.iter().next().copied() {
-                            this.start_rename(id, window, cx);
+                            let is_text = this
+                                .workspace
+                                .active_session
+                                .items
+                                .iter()
+                                .find(|item| item.id == id)
+                                .is_some_and(|item| {
+                                    matches!(&item.content, ItemContent::Text { .. })
+                                });
+
+                            if is_text {
+                                this.start_text_edit(id, window, cx);
+                            } else {
+                                this.start_rename(id, window, cx);
+                            }
                         }
                     }
                 }

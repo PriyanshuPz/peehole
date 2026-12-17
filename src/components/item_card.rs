@@ -32,6 +32,9 @@ pub fn item_card(
         .on_mouse_down(
             MouseButton::Left,
             cx.listener(move |this, event: &gpui::MouseDownEvent, _, cx| {
+                if this.renaming_item.is_some() || this.editing_text_item.is_some() {
+                    return;
+                }
                 this.begin_pending_drag(id, event.position);
 
                 cx.stop_propagation();
@@ -40,11 +43,13 @@ pub fn item_card(
         .on_click(
             cx.listener(move |this, event: &gpui::ClickEvent, window, cx| {
                 this.cancel_pending_drag();
-                cx.stop_propagation();
 
-                if this.editing_item == Some(id) {
+                if this.renaming_item == Some(id) || this.editing_text_item == Some(id) {
+                    cx.stop_propagation();
                     return;
                 }
+
+                cx.stop_propagation();
 
                 if this.editing_item.is_some() {
                     this.cancel_rename(window, cx);
@@ -79,18 +84,35 @@ pub fn card_label(
     let label = item.display_label();
 
     if let Some(input) = rename_input {
-        div()
+        return div()
             .id("rename-label")
             .w_full()
             .min_w_0()
+            .text_sm()
             .on_mouse_down(MouseButton::Left, |_, _, cx| {
                 cx.stop_propagation();
             })
             .on_click(|_, _, cx| {
                 cx.stop_propagation();
             })
-            .child(Input::new(input).appearance(false))
-            .into_any_element()
+            .child(
+                div()
+                    .w_full()
+                    .min_w_0()
+                    .rounded_md()
+                    .bg(rgb(0x171717))
+                    .border_1()
+                    .border_color(rgb(0x454545))
+                    .text_color(rgb(0xe5e5e5))
+                    .child(
+                        Input::new(input)
+                            .appearance(false)
+                            .w_full()
+                            .text_sm()
+                            .text_color(rgb(0xe5e5e5)),
+                    ),
+            )
+            .into_any_element();
     } else {
         div()
             .w_full()

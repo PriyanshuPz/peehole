@@ -23,6 +23,7 @@ mod models {
     pub mod workspace;
 }
 mod app;
+use gpui_component::{Theme, ThemeMode};
 use gpui_platform::application;
 
 use crate::{
@@ -37,6 +38,7 @@ fn main() {
         .with_quit_mode(QuitMode::LastWindowClosed)
         .run(|cx: &mut App| {
             gpui_component::init(cx);
+            Theme::change(ThemeMode::Dark, None, cx);
             let bounds = Bounds::centered(None, size(px(500.0), px(500.0)), cx);
             let window_handle = cx.open_window(
                 WindowOptions {
@@ -94,6 +96,10 @@ fn main() {
                         drop_registration: None,
                         drop_task: None,
                         pending_drag: None,
+                        renaming_item: None,
+                        editing_text_item: None,
+                        rename_error: None,
+                        text_edit_input: None,
                     };
 
                     cx.new(|_| app)

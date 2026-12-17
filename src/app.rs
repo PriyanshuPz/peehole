@@ -1,9 +1,10 @@
+use gpui::prelude::FluentBuilder;
 use gpui::{
     AppContext, Context, FocusHandle, InteractiveElement, IntoElement, MouseButton, ParentElement,
-    Pixels, Point, Render, Styled, Task, Window, div, rgba,
+    Pixels, Point, Render, Styled, Task, Window, deferred, div, rgb, rgba,
 };
 use gpui::{Entity, Subscription};
-use gpui_component::input::{InputEvent, InputState};
+use gpui_component::input::{InputEvent, InputState, TextareaState};
 use std::collections::HashSet;
 use std::fs;
 use std::path::PathBuf;
@@ -11,6 +12,7 @@ use std::sync::mpsc;
 use std::time::Duration;
 use uuid::Uuid;
 
+use crate::components::text_edit_modal::text_edit_modal;
 use crate::models::drag::PendingDrag;
 use crate::models::item::{Item, ItemContent};
 use crate::models::settings::{Hotkey, Settings};
@@ -49,10 +51,14 @@ pub struct PeeHole {
     pub editing_item: Option<Uuid>,
     pub grid_focus: FocusHandle,
 
+    pub renaming_item: Option<Uuid>,
     pub rename_input: Option<Entity<InputState>>,
     pub rename_subscription: Option<Subscription>,
+    pub rename_error: Option<String>,
 
-    // TODO!
+    pub editing_text_item: Option<Uuid>,
+    pub text_edit_input: Option<Entity<TextareaState>>,
+
     pub(crate) drop_registration: Option<DropRegistration>,
     pub(crate) drop_task: Option<Task<()>>,
 }
@@ -342,6 +348,12 @@ impl PeeHole {
     }
 
     pub fn delete_selected(&mut self) {
+        if self.selected_items.is_empty() {
+            return;
+        }
+
+        self.cancel_pending_drag();
+
         self.workspace
             .active_session
             .items
@@ -371,6 +383,9 @@ impl PeeHole {
         }
 
         self.editing_item = None;
+        self.rename_input = None;
+        self.rename_subscription = None;
+
         self.persist();
     }
 
@@ -385,12 +400,23 @@ impl PeeHole {
             return;
         };
 
-        let label = item.display_label();
+        let ItemContent::File { path } = &item.content else {
+            return;
+        };
+
+        let Some(filename) = path.file_name() else {
+            return;
+        };
+
+        let filename = filename.to_string_lossy().into_owned();
+
+        self.cancel_pending_drag();
+        self.clear_rename_state();
 
         let input = cx.new(|cx| {
             InputState::new(window, cx)
-                .default_value(label)
-                .placeholder("Enter label")
+                .default_value(filename)
+                .placeholder("Enter filename")
         });
 
         self.rename_subscription = Some(cx.subscribe_in(
@@ -400,17 +426,22 @@ impl PeeHole {
                 if matches!(event, InputEvent::PressEnter { .. }) {
                     let value = input.read(cx).value().to_string();
 
-                    this.rename_label(id, value);
-                    this.rename_input = None;
-                    this.rename_subscription = None;
+                    match this.commit_rename(id, value) {
+                        Ok(()) => {
+                            this.grid_focus.focus(window, cx);
+                        }
 
-                    this.grid_focus.focus(window, cx);
+                        Err(err) => {
+                            this.rename_error = Some(err);
+                        }
+                    }
+
                     cx.notify();
                 }
             },
         ));
 
-        self.editing_item = Some(id);
+        self.renaming_item = Some(id);
         self.rename_input = Some(input.clone());
 
         input.update(cx, |state, cx| {
@@ -420,10 +451,142 @@ impl PeeHole {
         cx.notify();
     }
 
-    pub fn cancel_rename(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.editing_item = None;
+    pub fn start_text_edit(&mut self, id: Uuid, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(item) = self
+            .workspace
+            .active_session
+            .items
+            .iter()
+            .find(|item| item.id == id)
+        else {
+            return;
+        };
+
+        let ItemContent::Text { text } = &item.content else {
+            return;
+        };
+
+        let text = text.clone();
+
+        self.cancel_pending_drag();
+        self.clear_rename_state();
+        self.clear_text_edit_state();
+
+        let input = cx.new(|cx| TextareaState::new(window, cx).rows(12).default_value(text));
+        self.editing_text_item = Some(id);
+        self.text_edit_input = Some(input.clone());
+
+        input.update(cx, |state, cx| {
+            state.focus(window, cx);
+        });
+
+        cx.notify();
+    }
+
+    pub fn save_text_edit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(id) = self.editing_text_item else {
+            return;
+        };
+
+        let Some(input) = &self.text_edit_input else {
+            return;
+        };
+
+        let value = input.read(cx).value().to_string();
+
+        let Some(item) = self
+            .workspace
+            .active_session
+            .items
+            .iter_mut()
+            .find(|item| item.id == id)
+        else {
+            return;
+        };
+
+        let ItemContent::Text { text } = &mut item.content else {
+            return;
+        };
+
+        *text = value;
+
+        self.clear_text_edit_state();
+        self.persist();
+
+        self.grid_focus.focus(window, cx);
+        cx.notify();
+    }
+
+    fn clear_text_edit_state(&mut self) {
+        self.editing_text_item = None;
+        self.text_edit_input = None;
+    }
+
+    pub fn cancel_text_edit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.clear_text_edit_state();
+
+        self.grid_focus.focus(window, cx);
+        cx.notify();
+    }
+
+    pub fn commit_rename(&mut self, id: Uuid, filename: String) -> Result<(), String> {
+        let item = self
+            .workspace
+            .active_session
+            .items
+            .iter_mut()
+            .find(|item| item.id == id)
+            .ok_or("Item not found")?;
+
+        let ItemContent::File { path } = &mut item.content else {
+            return Err("Item is not a file".into());
+        };
+
+        if filename.trim().is_empty()
+            || filename == "."
+            || filename == ".."
+            || filename.ends_with('.')
+            || filename.ends_with(' ')
+        {
+            return Err("Invalid filename".into());
+        }
+
+        if filename.chars().any(|ch| {
+            ch.is_control() || matches!(ch, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*')
+        }) {
+            return Err("Filename contains invalid characters".into());
+        }
+
+        let new_path = path.with_file_name(&filename);
+
+        if new_path != *path {
+            if new_path.exists() {
+                return Err("Destination already exists".into());
+            }
+
+            std::fs::rename(&*path, &new_path)
+                .map_err(|err| format!("Failed to rename file: {}", err))?;
+
+            *path = new_path;
+        }
+
+        item.label = None;
+
+        self.clear_rename_state();
+        self.persist();
+
+        Ok(())
+    }
+
+    fn clear_rename_state(&mut self) {
+        self.renaming_item = None;
         self.rename_input = None;
         self.rename_subscription = None;
+        self.rename_error = None;
+    }
+
+    pub fn cancel_rename(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.clear_rename_state();
 
         self.grid_focus.focus(window, cx);
         cx.notify();
@@ -497,12 +660,17 @@ impl PeeHole {
 
 impl Render for PeeHole {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let text_edit_input = self.text_edit_input.clone();
+
         div()
             .id("peehole-root")
             .size_full()
             .flex()
             .flex_col()
+            .relative()
             .bg(rgba(0x17171780))
+            // .bg(rgb(0x181818))
+            .text_color(rgb(0xe5e5e5))
             .on_mouse_move(cx.listener(|this, event: &gpui::MouseMoveEvent, _, cx| {
                 if event.pressed_button == Some(MouseButton::Left) {
                     this.update_pending_drag(event.position, cx);
@@ -517,6 +685,9 @@ impl Render for PeeHole {
                 }),
             )
             .child(drag_bar(self.is_pinned_top, cx))
+            .when_some(text_edit_input, |root, input| {
+                root.child(deferred(text_edit_modal(&input, cx)).with_priority(100))
+            })
             .child(
                 div().flex_1().min_h_0().w_full().overflow_hidden().child(
                     match self.current_page {
@@ -524,7 +695,7 @@ impl Render for PeeHole {
                             &self.workspace,
                             &self.selected_items,
                             &self.grid_focus,
-                            self.editing_item,
+                            self.renaming_item,
                             self.rename_input.as_ref(),
                             window,
                             cx,
