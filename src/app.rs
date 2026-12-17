@@ -1,7 +1,7 @@
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    AppContext, Context, FocusHandle, InteractiveElement, IntoElement, MouseButton, ParentElement,
-    Pixels, Point, Render, Styled, Task, Window, deferred, div, rgb, rgba,
+    AppContext, ClipboardItem, Context, FocusHandle, InteractiveElement, IntoElement, MouseButton,
+    ParentElement, Pixels, Point, Render, Styled, Task, Window, deferred, div, rgb, rgba,
 };
 use gpui::{Entity, Subscription};
 use gpui_component::input::{InputEvent, InputState, TextareaState};
@@ -12,7 +12,9 @@ use std::sync::mpsc;
 use std::time::Duration;
 use uuid::Uuid;
 
+use crate::components::context_menu::context_menu;
 use crate::components::text_edit_modal::text_edit_modal;
+use crate::models::context_menu::{ContextMenuAction, ContextMenuState, ContextMenuTarget};
 use crate::models::drag::PendingDrag;
 use crate::models::item::{Item, ItemContent};
 use crate::models::settings::{Hotkey, Settings};
@@ -61,6 +63,8 @@ pub struct PeeHole {
 
     pub(crate) drop_registration: Option<DropRegistration>,
     pub(crate) drop_task: Option<Task<()>>,
+
+    pub context_menu: Option<ContextMenuState>,
 }
 
 impl PeeHole {
@@ -157,6 +161,210 @@ impl PeeHole {
 
         self.start_native_drag(id, cx);
 
+        cx.notify();
+    }
+
+    pub fn open_item_context_menu(
+        &mut self,
+        id: Uuid,
+        position: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.editing_text_item.is_some() || self.renaming_item.is_some() {
+            return;
+        }
+
+        let Some(item) = self
+            .workspace
+            .active_session
+            .items
+            .iter()
+            .find(|item| item.id == id)
+        else {
+            return;
+        };
+
+        let target = match &item.content {
+            ItemContent::File { .. } => ContextMenuTarget::File(id),
+
+            ItemContent::Text { .. } => ContextMenuTarget::Text(id),
+        };
+
+        self.cancel_pending_drag();
+
+        // Right-clicking an unselected item selects it.
+        if !self.selected_items.contains(&id) {
+            self.selected_items.clear();
+            self.selected_items.insert(id);
+            self.selection_anchor = Some(id);
+        }
+
+        // Preserve existing multiple selection.
+        let target = if self.selected_items.len() > 1 {
+            ContextMenuTarget::Selection
+        } else {
+            target
+        };
+
+        self.context_menu = Some(ContextMenuState { target, position });
+
+        self.grid_focus.focus(window, cx);
+        cx.notify();
+    }
+
+    pub fn open_workspace_context_menu(
+        &mut self,
+        position: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.editing_text_item.is_some() || self.renaming_item.is_some() {
+            return;
+        }
+
+        self.cancel_pending_drag();
+
+        self.context_menu = Some(ContextMenuState {
+            target: ContextMenuTarget::Workspace,
+            position,
+        });
+
+        self.grid_focus.focus(window, cx);
+        cx.notify();
+    }
+    pub fn execute_context_menu_action(
+        &mut self,
+        action: ContextMenuAction,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(menu) = self.context_menu.take() else {
+            return;
+        };
+
+        let item_id = match menu.target {
+            ContextMenuTarget::File(id) | ContextMenuTarget::Text(id) => Some(id),
+
+            _ => None,
+        };
+
+        match action {
+            ContextMenuAction::Open => {
+                if let Some(id) = item_id {
+                    self.open_item(id, cx);
+                }
+            }
+
+            ContextMenuAction::Rename => {
+                if let Some(id) = item_id {
+                    self.start_rename(id, window, cx);
+                }
+            }
+
+            ContextMenuAction::EditText => {
+                if let Some(id) = item_id {
+                    self.start_text_edit(id, window, cx);
+                }
+            }
+
+            ContextMenuAction::Remove => {
+                self.delete_selected();
+            }
+
+            ContextMenuAction::CopyText => {
+                if let Some(id) = item_id {
+                    if let Some(item) = self
+                        .workspace
+                        .active_session
+                        .items
+                        .iter()
+                        .find(|item| item.id == id)
+                    {
+                        if let ItemContent::Text { text } = &item.content {
+                            cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
+                        }
+                    }
+                }
+            }
+
+            ContextMenuAction::CopyPath => {
+                if let Some(id) = item_id {
+                    if let Some(item) = self
+                        .workspace
+                        .active_session
+                        .items
+                        .iter()
+                        .find(|item| item.id == id)
+                    {
+                        if let ItemContent::File { path } = &item.content {
+                            cx.write_to_clipboard(ClipboardItem::new_string(
+                                path.to_string_lossy().into_owned(),
+                            ));
+                        }
+                    }
+                }
+            }
+
+            ContextMenuAction::OpenLocation => {
+                if let Some(id) = item_id {
+                    self.open_file_location(id);
+                }
+            }
+
+            ContextMenuAction::Paste => {
+                if let Some(clipboard) = cx.read_from_clipboard() {
+                    if let Some(text) = clipboard.text() {
+                        self.add_text(text.to_string());
+                    }
+                }
+            }
+
+            ContextMenuAction::SelectAll => {
+                self.selected_items = self
+                    .workspace
+                    .active_session
+                    .items
+                    .iter()
+                    .map(|item| item.id)
+                    .collect();
+
+                self.selection_anchor = None;
+            }
+        }
+
+        cx.notify();
+    }
+
+    pub fn open_file_location(&self, id: Uuid) {
+        let Some(item) = self
+            .workspace
+            .active_session
+            .items
+            .iter()
+            .find(|item| item.id == id)
+        else {
+            return;
+        };
+
+        let ItemContent::File { path } = &item.content else {
+            return;
+        };
+
+        if !path.exists() {
+            return;
+        }
+
+        if let Err(err) = std::process::Command::new("explorer.exe")
+            .arg("/select,")
+            .arg(path)
+            .spawn()
+        {
+            eprintln!("Failed to open file location: {err}");
+        }
+    }
+    pub fn close_context_menu(&mut self, cx: &mut Context<Self>) {
+        self.context_menu = None;
         cx.notify();
     }
 
@@ -661,6 +869,7 @@ impl PeeHole {
 impl Render for PeeHole {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let text_edit_input = self.text_edit_input.clone();
+        let menu_state = self.context_menu.clone();
 
         div()
             .id("peehole-root")
@@ -687,6 +896,9 @@ impl Render for PeeHole {
             .child(drag_bar(self.is_pinned_top, cx))
             .when_some(text_edit_input, |root, input| {
                 root.child(deferred(text_edit_modal(&input, cx)).with_priority(100))
+            })
+            .when_some(menu_state, |root, menu| {
+                root.child(gpui::deferred(context_menu(&menu, window, cx)).with_priority(90))
             })
             .child(
                 div().flex_1().min_h_0().w_full().overflow_hidden().child(

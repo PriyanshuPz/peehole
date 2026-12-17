@@ -14,15 +14,8 @@ mod views {
     pub mod home;
     pub mod settings;
 }
-mod models {
-    pub mod drag;
-    pub mod item;
-    pub mod item_kind;
-    pub mod session;
-    pub mod settings;
-    pub mod workspace;
-}
 mod app;
+mod models;
 use gpui_component::{Theme, ThemeMode};
 use gpui_platform::application;
 
@@ -99,6 +92,7 @@ fn main() {
                         renaming_item: None,
                         editing_text_item: None,
                         rename_error: None,
+                        context_menu: None,
                         text_edit_input: None,
                     };
 

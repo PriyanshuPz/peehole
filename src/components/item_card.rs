@@ -32,12 +32,23 @@ pub fn item_card(
         .on_mouse_down(
             MouseButton::Left,
             cx.listener(move |this, event: &gpui::MouseDownEvent, _, cx| {
-                if this.renaming_item.is_some() || this.editing_text_item.is_some() {
+                if this.context_menu.is_some()
+                    || this.renaming_item.is_some()
+                    || this.editing_text_item.is_some()
+                {
                     return;
                 }
                 this.begin_pending_drag(id, event.position);
 
                 cx.stop_propagation();
+            }),
+        )
+        .on_mouse_down(
+            MouseButton::Right,
+            cx.listener(move |this, event: &gpui::MouseDownEvent, window, cx| {
+                cx.stop_propagation();
+
+                this.open_item_context_menu(id, event.position, window, cx);
             }),
         )
         .on_click(
