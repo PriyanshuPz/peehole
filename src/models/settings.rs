@@ -8,6 +8,7 @@ pub struct Settings {
     pub spawn_near_cursor: bool,
     pub hotkey_enabled: bool,
     pub hotkey: Hotkey,
+    pub spawn_compact: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -37,6 +38,7 @@ impl Default for Settings {
             spawn_near_cursor: false,
             hotkey_enabled: true,
             hotkey: Hotkey::CtrlShiftSpace,
+            spawn_compact: true,
         }
     }
 }

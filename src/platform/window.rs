@@ -11,7 +11,13 @@ use windows::Win32::UI::WindowsAndMessaging::{
     ShowWindow, WM_NCLBUTTONDOWN, WS_EX_TOPMOST,
 };
 
+use crate::platform::positioning::{move_window_to_cursor, resize_window_compact};
 use crate::platform::tray::restore_window;
+
+use crate::platform::drag_n_drop::{DropContent, DropRegistration};
+
+use windows::Win32::Foundation::E_HANDLE;
+use windows_core::{Error, Result};
 
 pub fn get_hwnd(window: &Window) -> Option<HWND> {
     let handle = HasWindowHandle::window_handle(window).ok()?;
@@ -85,29 +91,28 @@ pub fn hide_window(window: &Window) {
     }
 }
 
-// pub fn show_window(window: &Window) {
-//     if let Some(hwnd) = get_hwnd(window) {
-//         unsafe {
-//             let _ = ShowWindow(hwnd, SW_RESTORE);
-//             let _ = SetForegroundWindow(hwnd);
-//         }
-//     }
-// }
-
-pub fn toggle_visibility(hwnd: HWND) {
+pub fn toggle_visibility(hwnd: HWND, spawn_near_cursor: bool, spawn_compact: bool) {
     unsafe {
         if IsWindowVisible(hwnd).as_bool() && !IsIconic(hwnd).as_bool() {
             let _ = ShowWindow(hwnd, SW_HIDE);
-        } else {
-            restore_window(hwnd);
+            return;
         }
+
+        if spawn_compact {
+            if let Err(err) = resize_window_compact(hwnd) {
+                eprintln!("Failed to resize window: {err}");
+            }
+        }
+
+        if spawn_near_cursor {
+            if let Err(err) = move_window_to_cursor(hwnd) {
+                eprintln!("Failed to position window: {err}");
+            }
+        }
+
+        restore_window(hwnd);
     }
 }
-
-use crate::platform::drag_n_drop::{DropContent, DropRegistration};
-
-use windows::Win32::Foundation::E_HANDLE;
-use windows_core::{Error, Result};
 
 pub fn register_drop_target(
     window: &Window,

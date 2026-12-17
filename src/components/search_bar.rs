@@ -1,9 +1,10 @@
-use gpui::{Context, Entity, MouseButton, div, prelude::*, rgb};
+use gpui::{Context, Entity, MouseButton, div, prelude::*, px, rgb};
 
 use gpui_component::input::{Input, InputState};
 
 use crate::{
     app::PeeHole,
+    components::item_icon_mapper::svg_icon,
     models::search::{SearchFilter, SearchState},
 };
 
@@ -57,7 +58,6 @@ pub fn search_bar(
                         div()
                             .id("clear-search")
                             .cursor_pointer()
-                            .px_2()
                             .rounded_md()
                             .text_color(rgb(0xaaaaaa))
                             .hover(|style| style.bg(rgb(0x353535)))
@@ -65,7 +65,7 @@ pub fn search_bar(
                                 cx.stop_propagation();
                                 this.clear_search(window, cx);
                             }))
-                            .child("×"),
+                            .child(svg_icon("x").size(px(16.0))),
                     )
                 }),
         )
@@ -76,6 +76,7 @@ pub fn search_bar(
                 .flex()
                 .items_center()
                 .justify_between()
+                .pb_1()
                 .child(
                     div()
                         .flex()

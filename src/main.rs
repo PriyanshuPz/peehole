@@ -34,12 +34,13 @@ fn main() {
             gpui_component::init(cx);
             Theme::change(ThemeMode::Dark, None, cx);
             let bounds = Bounds::centered(None, size(px(500.0), px(500.0)), cx);
+
             let window_handle = cx.open_window(
                 WindowOptions {
                     window_bounds: Some(WindowBounds::Windowed(bounds)),
                     titlebar: None,
                     is_movable: true,
-                    window_min_size: Some(size(px(48.0), px(48.0))),
+                    window_min_size: Some(size(px(280.0), px(320.0))),
                     window_background: gpui::WindowBackgroundAppearance::Blurred,
                     ..Default::default()
                 },

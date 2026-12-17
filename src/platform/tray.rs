@@ -116,7 +116,7 @@ unsafe extern "system" fn tray_proc(
             //     let _ = RemoveWindowSubclass(hwnd, Some(tray_proc), SUBCLASS_ID);
             // }
             WM_HOTKEY if wparam.0 == HOTKEY_ID as usize => {
-                toggle_visibility(hwnd);
+                toggle_visibility(hwnd, true, true);
 
                 return LRESULT(0);
             }
