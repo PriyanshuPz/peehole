@@ -1,7 +1,8 @@
 use std::collections::HashSet;
 
 use gpui::{
-    AnyElement, Context, Entity, FocusHandle, IntoElement, ParentElement, div, prelude::*, px,
+    AnyElement, Context, Entity, FocusHandle, IntoElement, ParentElement, Window, div, prelude::*,
+    px,
 };
 
 use gpui_component::input::InputState;
@@ -11,7 +12,7 @@ use crate::{
     app::PeeHole,
     components::{
         cards::{
-            card_size::{CELL_WIDTH, FILE_HEIGHT, FULL_WIDTH, GAP, text_card_size},
+            card_size::{GAP, GridLayout},
             file_card::file_card,
             text_card::text_card,
         },
@@ -20,37 +21,28 @@ use crate::{
     models::item::{Item, ItemContent},
 };
 
-fn flush_columns(
-    rows: &mut Vec<AnyElement>,
-    left: &mut Vec<AnyElement>,
-    right: &mut Vec<AnyElement>,
-) {
-    if left.is_empty() && right.is_empty() {
+fn flush_columns(rows: &mut Vec<AnyElement>, columns: &mut [Vec<AnyElement>]) {
+    if columns.iter().all(|column| column.is_empty()) {
         return;
     }
 
     rows.push(
         div()
+            .w_full()
+            .min_w_0()
             .flex()
             .flex_row()
             .items_start()
             .gap(px(GAP))
-            .child(
+            .children(columns.iter_mut().map(|column| {
                 div()
-                    .w(px(CELL_WIDTH))
+                    .flex_1()
+                    .min_w_0()
                     .flex()
                     .flex_col()
                     .gap(px(GAP))
-                    .children(std::mem::take(left)),
-            )
-            .child(
-                div()
-                    .w(px(CELL_WIDTH))
-                    .flex()
-                    .flex_col()
-                    .gap(px(GAP))
-                    .children(std::mem::take(right)),
-            )
+                    .children(std::mem::take(column))
+            }))
             .into_any_element(),
     );
 }
@@ -61,15 +53,20 @@ pub fn items_view(
     editing_item: Option<Uuid>,
     rename_input: Option<&Entity<InputState>>,
     grid_focus: &FocusHandle,
+    window: &Window,
     cx: &mut Context<PeeHole>,
 ) -> impl IntoElement {
+    const PADDING: f32 = 12.0;
+
+    let layout = GridLayout::new(f32::from(window.viewport_size().width));
+
+    let column_count = layout.columns;
+
     let mut rows = Vec::<AnyElement>::new();
 
-    let mut left = Vec::<AnyElement>::new();
-    let mut right = Vec::<AnyElement>::new();
+    let mut columns: Vec<Vec<AnyElement>> = (0..column_count).map(|_| Vec::new()).collect();
 
-    let mut left_height = 0.0_f32;
-    let mut right_height = 0.0_f32;
+    let mut column_heights = vec![0.0_f32; column_count];
 
     for item in items {
         let selected = selected_items.contains(&item.id);
@@ -80,21 +77,11 @@ pub fn items_view(
             None
         };
 
-        let (width, height) = match &item.content {
-            ItemContent::File { .. } => (CELL_WIDTH, FILE_HEIGHT),
+        let size = match &item.content {
+            ItemContent::File { .. } => layout.file_size(),
 
-            ItemContent::Text { text } => {
-                let (w, h, _) = text_card_size(text.chars().count());
-                (w, h)
-            }
+            ItemContent::Text { text } => layout.text_size(text),
         };
-        let label = div()
-            .w_full()
-            .flex()
-            .flex_col()
-            .gap_1()
-            .child(card_label(item, item_rename_input, cx))
-            .into_any_element();
 
         let card = match &item.content {
             ItemContent::File { path } => file_card(item, path, selected, cx)
@@ -109,41 +96,52 @@ pub fn items_view(
                 )
                 .into_any_element(),
 
-            ItemContent::Text { text } => text_card(item, text, selected, cx).into_any_element(),
+            ItemContent::Text { text } => {
+                text_card(item, text, selected, size.preview_limit, cx).into_any_element()
+            }
         };
 
         let card = div()
-            .w(px(width))
-            .h(px(height))
+            .w_full()
+            .h(px(size.height))
+            .min_w_0()
             .flex_shrink_0()
             .overflow_hidden()
             .child(card)
             .into_any_element();
 
-        if width >= FULL_WIDTH {
-            flush_columns(&mut rows, &mut left, &mut right);
+        if size.full_width {
+            flush_columns(&mut rows, &mut columns);
 
-            left_height = 0.0;
-            right_height = 0.0;
+            column_heights.fill(0.0);
 
             rows.push(card);
-        } else if left_height <= right_height {
-            left.push(card);
-            left_height += height + GAP;
         } else {
-            right.push(card);
-            right_height += height + GAP;
+            let shortest_column = column_heights
+                .iter()
+                .enumerate()
+                .min_by(|(_, a), (_, b)| a.total_cmp(b))
+                .map(|(index, _)| index)
+                .unwrap_or(0);
+
+            columns[shortest_column].push(card);
+
+            column_heights[shortest_column] += size.height + GAP;
         }
     }
 
-    flush_columns(&mut rows, &mut left, &mut right);
+    flush_columns(&mut rows, &mut columns);
 
     div()
         .id("items-grid")
         .size_full()
+        .min_w_0()
+        .min_h_0()
         .flex()
         .flex_col()
-        .items_center()
+        .items_start()
+        .p(px(PADDING))
+        .overflow_x_hidden()
         .overflow_y_scroll()
         .track_focus(grid_focus)
         .on_click(cx.listener(|this, _, window, cx| {
@@ -212,7 +210,8 @@ pub fn items_view(
         }))
         .child(
             div()
-                .w(px(FULL_WIDTH))
+                .w_full()
+                .min_w_0()
                 .flex()
                 .flex_col()
                 .flex_shrink_0()

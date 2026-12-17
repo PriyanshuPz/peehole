@@ -2,24 +2,20 @@ use std::{fs, process::Command};
 
 use gpui::{ClipboardItem, Context, div, prelude::*, rgb};
 
-use crate::{
-    app::PeeHole,
-    components::{cards::card_size::text_card_size, item_card::item_card},
-    models::item::Item,
-};
+use crate::{app::PeeHole, components::item_card::item_card, models::item::Item};
 
 pub fn text_card(
     item: &Item,
     text: &str,
     selected: bool,
+    preview_limit: usize,
     cx: &mut Context<PeeHole>,
 ) -> gpui::Stateful<gpui::Div> {
     let count = text.chars().count();
-    let (_, _, limit) = text_card_size(count);
 
-    let mut preview: String = text.chars().take(limit).collect();
+    let mut preview: String = text.chars().take(preview_limit).collect();
 
-    if count > limit {
+    if count > preview_limit {
         preview.push('…');
     }
 

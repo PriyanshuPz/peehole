@@ -6,11 +6,7 @@ use gpui::{
 use gpui_component::input::InputState;
 use uuid::Uuid;
 
-use crate::{
-    app::PeeHole,
-    components::item_view::items_view,
-    models::{item::Item, workspace::Workspace},
-};
+use crate::{app::PeeHole, components::item_view::items_view, models::workspace::Workspace};
 
 pub fn home_page(
     workspace: &Workspace,
@@ -18,7 +14,7 @@ pub fn home_page(
     focus: &FocusHandle,
     editing_item: Option<Uuid>,
     rename_input: Option<&Entity<InputState>>,
-    _window: &mut Window,
+    window: &mut Window,
     cx: &mut Context<PeeHole>,
 ) -> impl IntoElement + use<> {
     div()
@@ -56,6 +52,7 @@ pub fn home_page(
                 editing_item,
                 rename_input,
                 focus,
+                window,
                 cx,
             )
             .into_any_element()

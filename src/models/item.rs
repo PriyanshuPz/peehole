@@ -80,6 +80,7 @@ impl Item {
             }
         }
     }
+
     pub fn display_label(&self) -> String {
         if let Some(label) = &self.label {
             return label.clone();

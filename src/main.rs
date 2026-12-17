@@ -2,7 +2,7 @@
 mod version;
 use std::collections::HashSet;
 
-use gpui::{App, AppContext, Bounds, QuitMode, TaskExt, WindowBounds, WindowOptions, px, size};
+use gpui::{App, AppContext, Bounds, QuitMode, WindowBounds, WindowOptions, px, size};
 mod assets;
 
 use assets::Assets;
