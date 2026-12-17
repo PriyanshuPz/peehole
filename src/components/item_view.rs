@@ -1,8 +1,8 @@
 use std::collections::HashSet;
 
 use gpui::{
-    AnyElement, Context, Entity, FocusHandle, IntoElement, ParentElement, Window, div, prelude::*,
-    px,
+    AnyElement, Context, Entity, FocusHandle, IntoElement, MouseButton, ParentElement, Window, div,
+    prelude::*, px,
 };
 
 use gpui_component::input::InputState;
@@ -159,6 +159,14 @@ pub fn items_view(
 
             cx.notify();
         }))
+        .on_mouse_down(
+            MouseButton::Right,
+            cx.listener(|this, event: &gpui::MouseDownEvent, window, cx| {
+                cx.stop_propagation();
+
+                this.open_workspace_context_menu(event.position, window, cx);
+            }),
+        )
         .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
             if this.rename_input.is_some() {
                 if event.keystroke.key == "escape" {
@@ -175,6 +183,15 @@ pub fn items_view(
                     cx.stop_propagation();
                 }
 
+                return;
+            }
+
+            if this.context_menu.is_some() {
+                if event.keystroke.key == "escape" {
+                    this.close_context_menu(cx);
+                }
+
+                cx.stop_propagation();
                 return;
             }
 
