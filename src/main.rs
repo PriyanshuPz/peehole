@@ -15,6 +15,7 @@ mod views {
     pub mod settings;
 }
 mod models {
+    pub mod drag;
     pub mod item;
     pub mod item_kind;
     pub mod session;
@@ -92,6 +93,7 @@ fn main() {
                         rename_subscription: None,
                         drop_registration: None,
                         drop_task: None,
+                        pending_drag: None,
                     };
 
                     cx.new(|_| app)

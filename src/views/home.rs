@@ -1,8 +1,6 @@
 use std::collections::HashSet;
 
-use gpui::{
-    Context, Entity, ExternalPaths, FocusHandle, IntoElement, Window, div, prelude::*, rgb, rgba,
-};
+use gpui::{Context, Entity, FocusHandle, IntoElement, Window, div, prelude::*, rgb, rgba};
 use gpui_component::input::InputState;
 use uuid::Uuid;
 
@@ -27,7 +25,6 @@ pub fn home_page(
         .on_click(cx.listener(|this, _, window, cx| {
             this.grid_focus.focus(window, cx);
         }))
-        .drag_over(|style, _: &ExternalPaths, _, _| style.bg(rgba(0x2563EB20)))
         .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, _, cx| {
             if this.editing_item.is_some() {
                 return;
