@@ -17,14 +17,7 @@ pub fn file_card(
 ) -> gpui::Stateful<gpui::Div> {
     let id = item.id;
 
-    let kind = if path.is_dir() {
-        "Folder".to_owned()
-    } else {
-        path.extension()
-            .and_then(|ext| ext.to_str())
-            .map(|ext| ext.to_uppercase())
-            .unwrap_or_else(|| "File".to_owned())
-    };
+    let kind = item.kind();
 
     let size = file_size(path);
 
@@ -44,7 +37,12 @@ pub fn file_card(
                 .flex_shrink_0()
                 .items_center()
                 .justify_between()
-                .child(div().text_xs().text_color(rgb(0x888888)).child(kind))
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(rgb(0x888888))
+                        .child(format!("{:?}", kind)),
+                )
                 .child(div().text_xs().text_color(rgb(0x777777)).child(size)),
         )
         .child(

@@ -7,8 +7,8 @@ use windows::Win32::UI::Input::KeyboardAndMouse::ReleaseCapture;
 
 use windows::Win32::UI::WindowsAndMessaging::{
     GWL_EXSTYLE, GetWindowLongPtrW, HTCAPTION, HWND_NOTOPMOST, HWND_TOPMOST, IsIconic,
-    IsWindowVisible, SW_HIDE, SW_RESTORE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SendMessageW,
-    SetForegroundWindow, SetWindowPos, ShowWindow, WM_NCLBUTTONDOWN, WS_EX_TOPMOST,
+    IsWindowVisible, SW_HIDE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SendMessageW, SetWindowPos,
+    ShowWindow, WM_NCLBUTTONDOWN, WS_EX_TOPMOST,
 };
 
 use crate::platform::tray::restore_window;
@@ -85,14 +85,14 @@ pub fn hide_window(window: &Window) {
     }
 }
 
-pub fn show_window(window: &Window) {
-    if let Some(hwnd) = get_hwnd(window) {
-        unsafe {
-            let _ = ShowWindow(hwnd, SW_RESTORE);
-            let _ = SetForegroundWindow(hwnd);
-        }
-    }
-}
+// pub fn show_window(window: &Window) {
+//     if let Some(hwnd) = get_hwnd(window) {
+//         unsafe {
+//             let _ = ShowWindow(hwnd, SW_RESTORE);
+//             let _ = SetForegroundWindow(hwnd);
+//         }
+//     }
+// }
 
 pub fn toggle_visibility(hwnd: HWND) {
     unsafe {
