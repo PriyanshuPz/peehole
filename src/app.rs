@@ -17,6 +17,7 @@ use crate::components::text_edit_modal::text_edit_modal;
 use crate::models::context_menu::{ContextMenuAction, ContextMenuState, ContextMenuTarget};
 use crate::models::drag::PendingDrag;
 use crate::models::item::{Item, ItemContent};
+use crate::models::search::{SearchFilter, SearchState};
 use crate::models::settings::{Hotkey, Settings};
 use crate::platform::drag_n_drop::{DropContent, DropRegistration, drag_files, drag_text};
 use crate::platform::hotkey::{register_hotkey, unregister_hotkey};
@@ -65,6 +66,12 @@ pub struct PeeHole {
     pub(crate) drop_task: Option<Task<()>>,
 
     pub context_menu: Option<ContextMenuState>,
+
+    pub search: SearchState,
+    pub search_input: Option<Entity<InputState>>,
+    pub search_subscription: Option<Subscription>,
+
+    pub items_scroll_handle: gpui::ScrollHandle,
 }
 
 impl PeeHole {
@@ -121,6 +128,30 @@ impl PeeHole {
                     .await;
             }
         }));
+    }
+
+    pub fn init_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.search_input.is_some() {
+            return;
+        }
+
+        let input = cx.new(|cx| InputState::new(window, cx).placeholder("Search items..."));
+
+        self.search_subscription =
+            Some(
+                cx.subscribe_in(&input, window, |this, input, event: &InputEvent, _, cx| {
+                    if matches!(event, InputEvent::Change) {
+                        this.search.query = input.read(cx).value().to_string();
+
+                        this.reset_search_selection();
+                        cx.notify();
+                    }
+                }),
+            );
+
+        self.search_input = Some(input);
+
+        cx.notify();
     }
 
     pub fn begin_pending_drag(&mut self, id: Uuid, position: Point<Pixels>) {
@@ -210,6 +241,47 @@ impl PeeHole {
         self.context_menu = Some(ContextMenuState { target, position });
 
         self.grid_focus.focus(window, cx);
+        cx.notify();
+    }
+
+    pub fn reset_search_selection(&mut self) {
+        self.selected_items.clear();
+        self.selection_anchor = None;
+        self.cancel_pending_drag();
+        self.clear_rename_state();
+        self.context_menu = None;
+    }
+
+    pub fn set_search_filter(&mut self, filter: SearchFilter, cx: &mut Context<Self>) {
+        if self.search.filter == filter {
+            return;
+        }
+
+        self.search.filter = filter;
+        self.reset_search_selection();
+
+        cx.notify();
+    }
+
+    pub fn focus_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(input) = &self.search_input {
+            input.update(cx, |state, cx| {
+                state.focus(window, cx);
+            });
+        }
+    }
+
+    pub fn clear_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.search.query.clear();
+
+        if let Some(input) = &self.search_input {
+            input.update(cx, |state, cx| {
+                state.set_value("", window, cx);
+            });
+        }
+
+        self.reset_search_selection();
+
         cx.notify();
     }
 
@@ -321,15 +393,7 @@ impl PeeHole {
             }
 
             ContextMenuAction::SelectAll => {
-                self.selected_items = self
-                    .workspace
-                    .active_session
-                    .items
-                    .iter()
-                    .map(|item| item.id)
-                    .collect();
-
-                self.selection_anchor = None;
+                self.select_all_visible();
             }
         }
 
@@ -481,33 +545,40 @@ impl PeeHole {
     }
 
     pub fn select_item(&mut self, id: Uuid, ctrl: bool, shift: bool) {
+        let ids = self.visible_item_ids();
+
+        // Ignore items hidden by the current search or filter.
+        if !ids.contains(&id) {
+            return;
+        }
+
         if shift {
-            let items = &self.workspace.active_session.items;
+            if let Some(anchor) = self.selection_anchor {
+                let start = ids.iter().position(|&item_id| item_id == anchor);
+                let end = ids.iter().position(|&item_id| item_id == id);
 
-            let start = items
-                .iter()
-                .position(|item| Some(item.id) == self.selection_anchor);
+                if let (Some(start), Some(end)) = (start, end) {
+                    let from = start.min(end);
+                    let to = start.max(end);
 
-            let end = items.iter().position(|item| item.id == id);
+                    if !ctrl {
+                        self.selected_items.clear();
+                    }
 
-            if let (Some(a), Some(b)) = (start, end) {
-                if !ctrl {
-                    self.selected_items.clear();
+                    self.selected_items.extend(ids[from..=to].iter().copied());
+
+                    return;
                 }
-
-                for item in &items[a.min(b)..=a.max(b)] {
-                    self.selected_items.insert(item.id);
-                }
-
-                return;
             }
         }
 
+        // Ctrl + Click: toggle individual selection.
         if ctrl {
             if !self.selected_items.remove(&id) {
                 self.selected_items.insert(id);
             }
         } else {
+            // Normal click: select a single item.
             self.selected_items.clear();
             self.selected_items.insert(id);
         }
@@ -724,7 +795,20 @@ impl PeeHole {
         self.grid_focus.focus(window, cx);
         cx.notify();
     }
+    pub fn visible_item_ids(&self) -> Vec<Uuid> {
+        self.workspace
+            .active_session
+            .items
+            .iter()
+            .filter(|item| self.search.matches(item))
+            .map(|item| item.id)
+            .collect()
+    }
+    pub fn select_all_visible(&mut self) {
+        self.selected_items = self.visible_item_ids().into_iter().collect();
 
+        self.selection_anchor = None;
+    }
     fn clear_text_edit_state(&mut self) {
         self.editing_text_item = None;
         self.text_edit_input = None;
@@ -901,14 +985,25 @@ impl Render for PeeHole {
                 root.child(gpui::deferred(context_menu(&menu, window, cx)).with_priority(90))
             })
             .child(
-                div().flex_1().min_h_0().w_full().overflow_hidden().child(
-                    match self.current_page {
+                div()
+                    .id("page-container")
+                    .flex()
+                    .flex_col()
+                    .flex_1()
+                    .min_h_0()
+                    .min_w_0()
+                    .w_full()
+                    .overflow_hidden()
+                    .child(match self.current_page {
                         Page::Home => home_page(
                             &self.workspace,
                             &self.selected_items,
                             &self.grid_focus,
                             self.renaming_item,
                             self.rename_input.as_ref(),
+                            &self.search,
+                            self.search_input.as_ref(),
+                            &self.items_scroll_handle,
                             window,
                             cx,
                         )
@@ -921,8 +1016,7 @@ impl Render for PeeHole {
                             cx,
                         )
                         .into_any_element(),
-                    },
-                ),
+                    }),
             )
             .into_any_element()
     }

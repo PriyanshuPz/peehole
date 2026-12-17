@@ -21,6 +21,7 @@ use gpui_platform::application;
 
 use crate::{
     app::{Page, PeeHole},
+    models::search::SearchState,
     platform::{hotkey::register_hotkey, window::set_window_pin},
     storage::{load_settings, load_workspace},
 };
@@ -94,6 +95,10 @@ fn main() {
                         rename_error: None,
                         context_menu: None,
                         text_edit_input: None,
+                        search: SearchState::default(),
+                        search_input: None,
+                        search_subscription: None,
+                        items_scroll_handle: gpui::ScrollHandle::new(),
                     };
 
                     cx.new(|_| app)
@@ -103,8 +108,9 @@ fn main() {
                 Ok(handle) => {
                     if let Err(err) = handle.update(cx, |this, window, cx| {
                         this.init_drop_target(window, cx);
+                        this.init_search(window, cx);
                     }) {
-                        eprintln!("Failed to initialize drop target: {err}");
+                        eprintln!("Failed to initialize window: {err}");
                     }
                 }
 

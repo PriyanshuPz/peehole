@@ -48,3 +48,11 @@ pub fn item_icon(path: &Path) -> Svg {
         .size(px(36.0))
         .text_color(rgb(color))
 }
+
+pub fn svg_icon(icon: &str) -> Svg {
+    let color = 0xaaaaaa;
+    svg()
+        .path(format!("icons/{icon}.svg"))
+        .size(px(36.0))
+        .text_color(rgb(color))
+}

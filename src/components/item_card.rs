@@ -88,12 +88,9 @@ pub fn item_card(
 }
 
 pub fn card_label(
-    item: &Item,
+    label: String,
     rename_input: Option<&Entity<InputState>>,
-    _cx: &mut Context<PeeHole>,
 ) -> impl IntoElement + use<> {
-    let label = item.display_label();
-
     if let Some(input) = rename_input {
         return div()
             .id("rename-label")
