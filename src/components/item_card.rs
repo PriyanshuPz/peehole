@@ -3,7 +3,12 @@ use gpui::{
     div, rgb, rgba,
 };
 
-use crate::{app::PeeHole, components::drag_item::DragItem, models::item::Item};
+use crate::{
+    app::PeeHole,
+    components::drag_item::DragItem,
+    models::item::{Item, ItemContent},
+    platform::drag_n_drop::drag_text,
+};
 
 pub fn item_card(
     item: &Item,
@@ -13,10 +18,17 @@ pub fn item_card(
     let id = item.id;
     let label = item.display_label();
 
+    let native_text = match &item.content {
+        ItemContent::Text { text } => Some(text.clone()),
+        _ => None,
+    };
+
     div()
         .id(id.to_string())
         .flex()
         .flex_col()
+        .size_full()
+        .flex_shrink_0()
         .overflow_hidden()
         .rounded_lg()
         .cursor_pointer()
@@ -41,7 +53,15 @@ pub fn item_card(
                 cx.notify();
             }),
         )
-        .on_drag(DragItem { id, label }, |item, _, _, cx| {
+        .on_drag(DragItem { id, label }, move |item, _, _, cx| {
+            if let Some(text) = native_text.clone() {
+                cx.defer(move |_| {
+                    if let Err(err) = drag_text(&text) {
+                        eprintln!("Text drag failed: {err}");
+                    }
+                });
+            }
+
             cx.new(|_| item.clone())
         })
         .drag_over(|style, _: &DragItem, _, _| style.border_color(rgb(0x2563EB)))

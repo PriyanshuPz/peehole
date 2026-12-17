@@ -1,15 +1,10 @@
 use std::path::Path;
 
-use gpui::{Context, Entity, IntoElement, MouseButton, div, prelude::*, px, rgb, svg};
-
-use gpui_component::input::InputState;
+use gpui::{Context, MouseButton, div, prelude::*, rgb};
 
 use crate::{
     app::PeeHole,
-    components::{
-        item_card::{card_label, item_card},
-        item_icon_mapper::item_icon,
-    },
+    components::{item_card::item_card, item_icon_mapper::item_icon},
     models::item::Item,
     platform::drag_n_drop::drag_files,
 };
@@ -18,9 +13,8 @@ pub fn file_card(
     item: &Item,
     path: &Path,
     selected: bool,
-    rename_input: Option<&Entity<InputState>>,
     cx: &mut Context<PeeHole>,
-) -> impl IntoElement + use<> {
+) -> gpui::Stateful<gpui::Div> {
     let id = item.id;
 
     let kind = if path.is_dir() {
@@ -35,71 +29,53 @@ pub fn file_card(
     let size = file_size(path);
 
     item_card(item, selected, cx)
-        .w(px(156.0))
-        .h(px(156.0))
+        .size_full()
+        .min_w_0()
+        .min_h_0()
+        .flex()
+        .flex_col()
+        .overflow_hidden()
         .p_3()
         .gap_2()
-        // Header
         .child(
             div()
                 .w_full()
                 .flex()
+                .flex_shrink_0()
                 .items_center()
                 .justify_between()
                 .child(div().text_xs().text_color(rgb(0x888888)).child(kind))
-                .child(
-                    div()
-                        .id("native-drag")
-                        .size(px(20.0))
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .cursor_pointer()
-                        .child(
-                            svg()
-                                .path("icons/external-link.svg")
-                                .size(px(12.0))
-                                .text_color(rgb(0x888888)),
-                        )
-                        .on_mouse_down(
-                            MouseButton::Left,
-                            cx.listener(move |this, _, _, cx| {
-                                cx.stop_propagation();
-
-                                let paths = this.get_drag_paths(id);
-
-                                if paths.is_empty() {
-                                    return;
-                                }
-
-                                cx.defer(move |_| {
-                                    if let Err(err) = drag_files(&paths) {
-                                        eprintln!("Drag failed: {err}");
-                                    }
-                                });
-                            }),
-                        ),
-                ),
+                .child(div().text_xs().text_color(rgb(0x777777)).child(size)),
         )
-        // File preview
         .child(
             div()
                 .flex_1()
+                .min_h_0()
+                .min_w_0()
                 .w_full()
                 .flex()
                 .items_center()
                 .justify_center()
+                .overflow_hidden()
                 .child(item_icon(path)),
         )
-        // Footer
-        .child(
-            div()
-                .w_full()
-                .flex()
-                .flex_col()
-                .gap_1()
-                .child(card_label(item, rename_input, cx))
-                .child(div().text_xs().text_color(rgb(0x777777)).child(size)),
+        .on_mouse_down(
+            MouseButton::Left,
+            cx.listener(move |this, _, _, cx| {
+                cx.stop_propagation();
+
+                let paths = this.get_drag_paths(id);
+
+                if paths.is_empty() {
+                    return;
+                }
+
+                cx.defer(move |_| {
+                    if let Err(err) = drag_files(&paths) {
+                        eprintln!("Drag failed: {err}");
+                    }
+                });
+            }),
         )
 }
 

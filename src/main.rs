@@ -7,13 +7,9 @@ mod assets;
 
 use assets::Assets;
 pub mod components;
+mod platform;
 mod storage;
-mod platform {
-    pub mod drag_n_drop;
-    pub mod hotkey;
-    pub mod tray;
-    pub mod window;
-}
+
 mod views {
     pub mod home;
     pub mod settings;
@@ -41,7 +37,7 @@ fn main() {
         .run(|cx: &mut App| {
             gpui_component::init(cx);
             let bounds = Bounds::centered(None, size(px(500.0), px(500.0)), cx);
-            cx.open_window(
+            let window_handle = cx.open_window(
                 WindowOptions {
                     window_bounds: Some(WindowBounds::Windowed(bounds)),
                     titlebar: None,
@@ -85,20 +81,37 @@ fn main() {
                         settings_error,
                         hotkey_registered,
                         tray_available,
-                        is_pinned_top: is_pinned_top,
+                        is_pinned_top,
                         current_page: Page::Home,
                         workspace: load_workspace().expect("Failed to load Peehole workspace"),
                         selected_items: HashSet::new(),
+                        grid_focus: cx.focus_handle(),
                         selection_anchor: None,
                         editing_item: None,
-                        grid_focus: cx.focus_handle(),
                         rename_input: None,
                         rename_subscription: None,
+                        drop_registration: None,
+                        drop_task: None,
                     };
+
                     cx.new(|_| app)
                 },
-            )
-            .detach_and_log_err(cx);
+            );
+            cx.spawn(async move |cx| match window_handle.await {
+                Ok(handle) => {
+                    if let Err(err) = handle.update(cx, |this, window, cx| {
+                        this.init_drop_target(window, cx);
+                    }) {
+                        eprintln!("Failed to initialize drop target: {err}");
+                    }
+                }
+
+                Err(err) => {
+                    eprintln!("Failed to open window: {err}");
+                }
+            })
+            .detach();
+
             cx.activate(true);
         });
 }
