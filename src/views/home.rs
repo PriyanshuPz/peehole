@@ -32,20 +32,6 @@ pub fn home_page(
             this.grid_focus.focus(window, cx);
         }))
         .drag_over(|style, _: &ExternalPaths, _, _| style.bg(rgba(0x2563EB20)))
-        .on_drop(cx.listener(|this, paths: &ExternalPaths, _, cx| {
-            let items = &mut this.workspace.active_session.items;
-
-            for path in paths.paths() {
-                let exists = items.iter().any(|item| item.path() == Some(path));
-
-                if !exists {
-                    items.push(Item::new_file(path.clone()));
-                }
-            }
-
-            this.persist();
-            cx.notify();
-        }))
         .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, _, cx| {
             if this.editing_item.is_some() {
                 return;
@@ -67,9 +53,9 @@ pub fn home_page(
             items_view(
                 &workspace.active_session.items,
                 selected_items,
-                // focus,
                 editing_item,
                 rename_input,
+                focus,
                 cx,
             )
             .into_any_element()

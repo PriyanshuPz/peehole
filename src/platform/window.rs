@@ -1,15 +1,14 @@
 use gpui::Window;
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
-use windows::Win32::Foundation::{HWND, LPARAM, RECT, WPARAM};
+use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 
 use windows::Win32::UI::Input::KeyboardAndMouse::ReleaseCapture;
 
 use windows::Win32::UI::WindowsAndMessaging::{
-    GWL_EXSTYLE, GetWindowLongPtrW, GetWindowRect, HTCAPTION, HWND_NOTOPMOST, HWND_TOPMOST,
-    IsIconic, IsWindowVisible, SW_HIDE, SW_RESTORE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
-    SWP_NOZORDER, SendMessageW, SetForegroundWindow, SetWindowPos, ShowWindow, WM_NCLBUTTONDOWN,
-    WS_EX_TOPMOST,
+    GWL_EXSTYLE, GetWindowLongPtrW, HTCAPTION, HWND_NOTOPMOST, HWND_TOPMOST, IsIconic,
+    IsWindowVisible, SW_HIDE, SW_RESTORE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SendMessageW,
+    SetForegroundWindow, SetWindowPos, ShowWindow, WM_NCLBUTTONDOWN, WS_EX_TOPMOST,
 };
 
 use crate::platform::tray::restore_window;
@@ -103,4 +102,18 @@ pub fn toggle_visibility(hwnd: HWND) {
             restore_window(hwnd);
         }
     }
+}
+
+use crate::platform::drag_n_drop::{DropContent, DropRegistration};
+
+use windows::Win32::Foundation::E_HANDLE;
+use windows_core::{Error, Result};
+
+pub fn register_drop_target(
+    window: &Window,
+    on_drop: impl Fn(DropContent) + Send + Sync + 'static,
+) -> Result<DropRegistration> {
+    let hwnd = get_hwnd(window).ok_or_else(|| Error::from_hresult(E_HANDLE))?;
+
+    DropRegistration::new(hwnd, on_drop)
 }

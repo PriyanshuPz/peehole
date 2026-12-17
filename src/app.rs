@@ -1,16 +1,20 @@
 use gpui::{
     AppContext, ClipboardItem, Context, FocusHandle, IntoElement, ParentElement, Render, Styled,
-    Window, div, rgba,
+    Task, Window, div, rgba,
 };
 use gpui::{Entity, Subscription};
 use gpui_component::input::{InputEvent, InputState};
 use std::collections::HashSet;
 use std::path::PathBuf;
+use std::sync::mpsc;
+use std::time::Duration;
 use uuid::Uuid;
 
 use crate::models::item::{Item, ItemContent};
 use crate::models::settings::{Hotkey, Settings};
+use crate::platform::drag_n_drop::{DropContent, DropRegistration};
 use crate::platform::hotkey::{register_hotkey, unregister_hotkey};
+use crate::platform::window::register_drop_target;
 use crate::storage::save_settings;
 use crate::{
     components::top_dragbar::drag_bar,
@@ -43,9 +47,68 @@ pub struct PeeHole {
 
     pub rename_input: Option<Entity<InputState>>,
     pub rename_subscription: Option<Subscription>,
+
+    // TODO!
+    pub(crate) drop_registration: Option<DropRegistration>,
+    pub(crate) drop_task: Option<Task<()>>,
 }
 
 impl PeeHole {
+    pub fn init_drop_target(&mut self, window: &Window, cx: &mut Context<Self>) {
+        if self.drop_registration.is_some() {
+            return;
+        }
+
+        let (sender, receiver) = mpsc::channel::<DropContent>();
+
+        let registration = register_drop_target(window, move |content| {
+            if let Err(err) = sender.send(content) {
+                eprintln!("Failed to deliver drop: {err}");
+            }
+        });
+
+        match registration {
+            Ok(registration) => {
+                self.drop_registration = Some(registration);
+            }
+
+            Err(err) => {
+                eprintln!("Failed to register drop target: {err}");
+                return;
+            }
+        }
+
+        self.drop_task = Some(cx.spawn(async move |this, cx| {
+            loop {
+                loop {
+                    match receiver.try_recv() {
+                        Ok(content) => {
+                            let result = this.update(cx, |this, cx| {
+                                this.handle_drop(content, cx);
+                            });
+
+                            if result.is_err() {
+                                return;
+                            }
+                        }
+
+                        Err(mpsc::TryRecvError::Empty) => {
+                            break;
+                        }
+
+                        Err(mpsc::TryRecvError::Disconnected) => {
+                            return;
+                        }
+                    }
+                }
+
+                cx.background_executor()
+                    .timer(Duration::from_millis(50))
+                    .await;
+            }
+        }));
+    }
+
     pub fn change_hotkey(&mut self, hotkey: Hotkey, window: &Window, cx: &mut Context<Self>) {
         self.settings_error = None;
 
@@ -80,6 +143,7 @@ impl PeeHole {
         self.persist_settings();
         cx.notify();
     }
+
     pub fn toggle_hotkey(&mut self, window: &Window, cx: &mut Context<Self>) {
         self.settings_error = None;
 
@@ -112,11 +176,13 @@ impl PeeHole {
         self.persist_settings();
         cx.notify();
     }
+
     pub fn persist_settings(&mut self) {
         if let Err(err) = save_settings(&self.settings) {
             self.settings_error = Some(format!("Failed to save settings: {err}"));
         }
     }
+
     pub fn select_item(&mut self, id: Uuid, ctrl: bool, shift: bool) {
         if shift {
             let items = &self.workspace.active_session.items;
@@ -311,6 +377,38 @@ impl PeeHole {
             .collect()
     }
 
+    fn handle_drop(&mut self, content: DropContent, cx: &mut Context<Self>) {
+        match content {
+            DropContent::Text(text) => {
+                self.add_text(text);
+            }
+
+            DropContent::Files(paths) => {
+                self.add_files(paths);
+            }
+        }
+
+        cx.notify();
+    }
+
+    fn add_files(&mut self, paths: Vec<PathBuf>) {
+        let items = &mut self.workspace.active_session.items;
+        let mut changed = false;
+
+        for path in paths {
+            let exists = items.iter().any(|item| item.path() == Some(&path));
+
+            if !exists {
+                items.push(Item::new_file(path));
+                changed = true;
+            }
+        }
+
+        if changed {
+            self.persist();
+        }
+    }
+
     pub fn add_text(&mut self, text: String) {
         if text.trim().is_empty() {
             return;
@@ -324,6 +422,7 @@ impl PeeHole {
         self.persist();
     }
 }
+
 impl Render for PeeHole {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         div()
