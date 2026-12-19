@@ -5,7 +5,7 @@ use gpui::{Context, Entity, IntoElement, div, prelude::*, px};
 use gpui_component::input::InputState;
 use uuid::Uuid;
 
-use crate::{app::PeeHole, components::list_card::list_card, models::item::Item};
+use crate::{app::state::PeeHole, components::list_card::list_card, models::item::Item};
 
 pub fn list_view(
     items: &[&Item],

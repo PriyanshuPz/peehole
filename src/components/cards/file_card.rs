@@ -2,7 +2,7 @@ use std::path::Path;
 
 use gpui::{Context, div, prelude::*, rgb};
 
-use crate::{app::PeeHole, components::item_card::item_card, models::item::Item};
+use crate::{app::state::PeeHole, components::item_card::item_card, models::item::Item};
 
 pub fn file_card(
     item: &Item,

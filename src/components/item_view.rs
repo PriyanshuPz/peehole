@@ -5,13 +5,14 @@ use gpui::{
     px,
 };
 
-use gpui_component::{input::InputState, scroll::ScrollableElement};
+use gpui_component::input::InputState;
 use uuid::Uuid;
 
 use crate::{
-    app::PeeHole,
+    app::state::PeeHole,
     components::{cards::card_size::GridLayout, list_view::list_view, masonry_view::masonry_view},
     models::item::{Item, ItemContent},
+    platform::drag_n_drop::DropContent,
 };
 
 pub fn items_view(
@@ -20,7 +21,6 @@ pub fn items_view(
     selected_items: &HashSet<Uuid>,
     renaming_item: Option<Uuid>,
     rename_input: Option<&Entity<InputState>>,
-    scroll_handle: &gpui::ScrollHandle,
     window: &Window,
     cx: &mut Context<PeeHole>,
 ) -> impl IntoElement {
@@ -52,9 +52,6 @@ pub fn items_view(
         .flex()
         .flex_col()
         .overflow_y_scroll()
-        .track_scroll(scroll_handle)
-        .track_focus(grid_focus)
-        .track_scroll(scroll_handle)
         .track_focus(grid_focus)
         .on_click(cx.listener(|this, _, window, cx| {
             if this.editing_item.is_some() {
@@ -62,9 +59,8 @@ pub fn items_view(
                 cx.stop_propagation();
             }
 
-            this.selected_items.clear();
-            this.selection_anchor = None;
-            this.grid_focus.focus(window, cx);
+            this.selection.clear();
+            this.selection.focus.focus(window, cx);
 
             cx.notify();
         }))
@@ -117,8 +113,8 @@ pub fn items_view(
                 }
 
                 "f2" => {
-                    if this.selected_items.len() == 1 {
-                        if let Some(id) = this.selected_items.iter().next().copied() {
+                    if this.selection.items.len() == 1 {
+                        if let Some(id) = this.selection.items.iter().next().copied() {
                             let is_text = this
                                 .workspace
                                 .active_session
@@ -145,7 +141,7 @@ pub fn items_view(
                 "v" if event.keystroke.modifiers.control => {
                     if let Some(clipboard) = cx.read_from_clipboard() {
                         if let Some(text) = clipboard.text() {
-                            this.add_text(text.to_string());
+                            this.handle_drop(DropContent::Text(text.to_string()), cx);
                         }
                     }
                 }
@@ -154,8 +150,7 @@ pub fn items_view(
                     if !this.search.query.is_empty() {
                         this.clear_search(window, cx);
                     } else {
-                        this.selected_items.clear();
-                        this.selection_anchor = None;
+                        this.selection.clear();
                     }
                 }
 
@@ -187,5 +182,4 @@ pub fn items_view(
         .min_h_0()
         .overflow_hidden()
         .child(scroll_area)
-        .vertical_scrollbar(scroll_handle)
 }

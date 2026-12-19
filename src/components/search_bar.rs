@@ -3,7 +3,7 @@ use gpui::{Context, Entity, MouseButton, div, prelude::*, px, rgb};
 use gpui_component::input::{Input, InputState};
 
 use crate::{
-    app::PeeHole,
+    app::state::PeeHole,
     components::item_icon_mapper::svg_icon,
     models::search::{SearchFilter, SearchState},
 };
@@ -39,7 +39,7 @@ pub fn search_bar(
                 .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
                     if event.keystroke.key == "escape" {
                         this.clear_search(window, cx);
-                        this.grid_focus.focus(window, cx);
+                        this.selection.focus.focus(window, cx);
 
                         cx.stop_propagation();
                     }
@@ -122,7 +122,7 @@ fn filter_button(
             cx.stop_propagation();
 
             this.set_search_filter(filter, cx);
-            this.grid_focus.focus(window, cx);
+            this.selection.focus.focus(window, cx);
         }))
         .child(label)
 }

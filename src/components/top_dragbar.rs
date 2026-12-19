@@ -1,4 +1,4 @@
-use crate::app::{Page, PeeHole};
+use crate::app::state::{Page, PeeHole};
 use crate::platform::window::{hide_window, start_window_drag, toggle_window_pin};
 use gpui::{
     Context, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled,
@@ -83,7 +83,7 @@ pub fn drag_bar(is_pinned: bool, cx: &mut Context<PeeHole>) -> impl IntoElement 
                 .bg(rgb(if is_pinned { 0x353535 } else { 0x202020 }))
                 .on_click(cx.listener(|this, _, window, cx| {
                     if let Some(pinned) = toggle_window_pin(window) {
-                        this.is_pinned_top = pinned;
+                        this.settings.is_pinned_top = pinned;
                         cx.notify();
                     }
                 })),
@@ -106,7 +106,7 @@ pub fn drag_bar(is_pinned: bool, cx: &mut Context<PeeHole>) -> impl IntoElement 
                 )
                 .bg(rgb(0x202020))
                 .on_click(cx.listener(|this, _, window, _| {
-                    if this.settings.close_to_quit || !this.tray_available {
+                    if this.settings.settings.close_to_quit || !this.settings.tray_available {
                         window.remove_window();
                     } else {
                         hide_window(window);

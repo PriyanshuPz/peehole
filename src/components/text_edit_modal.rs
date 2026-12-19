@@ -5,7 +5,7 @@ use gpui_component::{
     input::{Textarea, TextareaState},
 };
 
-use crate::app::PeeHole;
+use crate::app::state::PeeHole;
 
 pub fn text_edit_modal(
     input: &Entity<TextareaState>,

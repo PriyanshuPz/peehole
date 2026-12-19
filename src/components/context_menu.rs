@@ -1,7 +1,7 @@
 use gpui::{Context, MouseButton, Window, div, prelude::*, px, rgb};
 
 use crate::{
-    app::PeeHole,
+    app::state::PeeHole,
     models::context_menu::{ContextMenuAction, ContextMenuState, ContextMenuTarget},
 };
 

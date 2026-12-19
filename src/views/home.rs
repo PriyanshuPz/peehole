@@ -8,9 +8,10 @@ use gpui_component::input::InputState;
 use uuid::Uuid;
 
 use crate::{
-    app::PeeHole,
+    app::state::PeeHole,
     components::{item_view::items_view, search_bar::search_bar},
     models::{item::Item, search::SearchState, workspace::Workspace},
+    platform::drag_n_drop::DropContent,
 };
 
 pub fn home_page(
@@ -21,7 +22,6 @@ pub fn home_page(
     rename_input: Option<&Entity<InputState>>,
     search: &SearchState,
     search_input: Option<&Entity<InputState>>,
-    scroll_handle: &gpui::ScrollHandle,
     window: &mut Window,
     cx: &mut Context<PeeHole>,
 ) -> impl IntoElement + use<> {
@@ -72,7 +72,6 @@ pub fn home_page(
                         selected_items,
                         renaming_item,
                         rename_input,
-                        scroll_handle,
                         window,
                         cx,
                     )
@@ -89,7 +88,7 @@ fn empty_view(focus: &FocusHandle, cx: &mut Context<PeeHole>) -> impl IntoElemen
         .min_h_0()
         .p_3()
         .on_click(cx.listener(|this, _, window, cx| {
-            this.grid_focus.focus(window, cx);
+            this.selection.focus.focus(window, cx);
         }))
         .on_mouse_down(
             MouseButton::Right,
@@ -114,7 +113,7 @@ fn empty_view(focus: &FocusHandle, cx: &mut Context<PeeHole>) -> impl IntoElemen
                     "v" => {
                         if let Some(clipboard) = cx.read_from_clipboard() {
                             if let Some(text) = clipboard.text() {
-                                this.add_text(text.to_string());
+                                this.handle_drop(DropContent::Text(text.to_string()), cx);
                                 cx.notify();
                             }
                         }
@@ -177,7 +176,7 @@ fn no_results_view(focus: &FocusHandle, cx: &mut Context<PeeHole>) -> impl IntoE
         .gap_2()
         .p_3()
         .on_click(cx.listener(|this, _, window, cx| {
-            this.grid_focus.focus(window, cx);
+            this.selection.focus.focus(window, cx);
         }))
         .on_mouse_down(
             MouseButton::Right,
@@ -212,7 +211,7 @@ fn no_results_view(focus: &FocusHandle, cx: &mut Context<PeeHole>) -> impl IntoE
                     "v" => {
                         if let Some(clipboard) = cx.read_from_clipboard() {
                             if let Some(text) = clipboard.text() {
-                                this.add_text(text.to_string());
+                                this.handle_drop(DropContent::Text(text.to_string()), cx);
                                 cx.notify();
                             }
                         }
@@ -255,7 +254,7 @@ fn no_results_view(focus: &FocusHandle, cx: &mut Context<PeeHole>) -> impl IntoE
 
                     this.set_search_filter(crate::models::search::SearchFilter::All, cx);
 
-                    this.grid_focus.focus(window, cx);
+                    this.selection.focus.focus(window, cx);
                 }))
                 .child("Clear filters"),
         )

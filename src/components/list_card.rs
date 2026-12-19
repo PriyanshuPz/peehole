@@ -3,7 +3,7 @@ use gpui::{Context, Entity, IntoElement, div, prelude::*, px, rgb};
 use gpui_component::input::InputState;
 
 use crate::{
-    app::PeeHole,
+    app::state::PeeHole,
     components::item_card::{card_label, item_card},
     models::{
         item::{Item, ItemContent},

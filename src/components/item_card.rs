@@ -5,7 +5,7 @@ use gpui::{
 
 use gpui_component::input::{Input, InputState};
 
-use crate::{app::PeeHole, models::item::Item};
+use crate::{app::state::PeeHole, models::item::Item};
 
 pub fn item_card(
     item: &Item,
@@ -66,7 +66,7 @@ pub fn item_card(
                     this.cancel_rename(window, cx);
                 }
 
-                this.grid_focus.focus(window, cx);
+                this.selection.focus.focus(window, cx);
 
                 let modifiers = event.modifiers();
 

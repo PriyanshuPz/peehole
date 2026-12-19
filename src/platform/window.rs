@@ -80,7 +80,7 @@ pub fn toggle_window_pin(window: &Window) -> Option<bool> {
 
     set_window_pin(window, pinned)?;
 
-    Some(pinned)
+    is_window_pinned(window)
 }
 
 pub fn hide_window(window: &Window) {
@@ -98,6 +98,9 @@ pub fn toggle_visibility(hwnd: HWND, spawn_near_cursor: bool, spawn_compact: boo
             return;
         }
 
+        let style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+        let pinned = (style as u32 & WS_EX_TOPMOST.0) != 0;
+
         if spawn_compact {
             if let Err(err) = resize_window_compact(hwnd) {
                 eprintln!("Failed to resize window: {err}");
@@ -111,9 +114,18 @@ pub fn toggle_visibility(hwnd: HWND, spawn_near_cursor: bool, spawn_compact: boo
         }
 
         restore_window(hwnd);
+
+        let _ = SetWindowPos(
+            hwnd,
+            Some(if pinned { HWND_TOPMOST } else { HWND_NOTOPMOST }),
+            0,
+            0,
+            0,
+            0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+        );
     }
 }
-
 pub fn register_drop_target(
     window: &Window,
     on_drop: impl Fn(DropContent) + Send + Sync + 'static,

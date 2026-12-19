@@ -5,7 +5,7 @@ use gpui_component::input::InputState;
 use uuid::Uuid;
 
 use crate::{
-    app::PeeHole,
+    app::state::PeeHole,
     components::{
         cards::{
             card_size::{GAP, GridLayout},
