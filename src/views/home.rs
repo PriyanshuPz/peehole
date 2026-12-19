@@ -1,38 +1,31 @@
-use std::collections::HashSet;
-
-use gpui::{
-    Context, Entity, FocusHandle, IntoElement, MouseButton, Window, div, prelude::*, rgb, rgba,
-};
-
-use gpui_component::input::InputState;
-use uuid::Uuid;
+use gpui::{Context, FocusHandle, IntoElement, MouseButton, Window, div, prelude::*, rgb, rgba};
 
 use crate::{
     app::state::PeeHole,
     components::{item_view::items_view, search_bar::search_bar},
-    models::{item::Item, search::SearchState, workspace::Workspace},
+    models::{item::Item, workspace::Workspace},
     platform::drag_n_drop::DropContent,
+    state::{
+        editor::EditorState,
+        search::{SearchFilter, SearchState},
+        selection::SelectionState,
+    },
 };
 
 pub fn home_page(
     workspace: &Workspace,
-    selected_items: &HashSet<Uuid>,
-    focus: &FocusHandle,
-    renaming_item: Option<Uuid>,
-    rename_input: Option<&Entity<InputState>>,
+    selection: &SelectionState,
+    editor: &EditorState,
     search: &SearchState,
-    search_input: Option<&Entity<InputState>>,
     window: &mut Window,
     cx: &mut Context<PeeHole>,
 ) -> impl IntoElement + use<> {
-    let mut visible_items: Vec<&Item> = workspace
+    let visible_items: Vec<&Item> = workspace
         .active_session
         .items
         .iter()
         .filter(|item| search.matches(item))
         .collect();
-
-    visible_items.sort_by(|a, b| b.added_at.cmp(&a.added_at));
 
     let visible_count = visible_items.len();
     let is_workspace_empty = workspace.active_session.items.is_empty();
@@ -47,8 +40,8 @@ pub fn home_page(
         .flex()
         .flex_col()
         .overflow_hidden()
-        .when_some(search_input, |container, input| {
-            container.child(search_bar(input, search, visible_count, cx))
+        .when(search.is_initialized(), |container| {
+            container.child(search_bar(search, visible_count, cx))
         })
         .child(
             div()
@@ -62,20 +55,11 @@ pub fn home_page(
                 .min_h_0()
                 .overflow_hidden()
                 .child(if is_workspace_empty {
-                    empty_view(focus, cx).into_any_element()
+                    empty_view(&selection.focus, cx).into_any_element()
                 } else if is_search_empty {
-                    no_results_view(focus, cx).into_any_element()
+                    no_results_view(&selection.focus, cx).into_any_element()
                 } else {
-                    items_view(
-                        &visible_items,
-                        focus,
-                        selected_items,
-                        renaming_item,
-                        rename_input,
-                        window,
-                        cx,
-                    )
-                    .into_any_element()
+                    items_view(&visible_items, selection, editor, window, cx).into_any_element()
                 }),
         )
 }
@@ -252,7 +236,7 @@ fn no_results_view(focus: &FocusHandle, cx: &mut Context<PeeHole>) -> impl IntoE
 
                     this.clear_search(window, cx);
 
-                    this.set_search_filter(crate::models::search::SearchFilter::All, cx);
+                    this.set_search_filter(SearchFilter::All, cx);
 
                     this.selection.focus.focus(window, cx);
                 }))

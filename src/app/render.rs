@@ -18,7 +18,7 @@ impl Render for PeeHole {
         if self.current_page == Page::Home {
             self.load_pending_previews(cx);
         }
-        let text_edit_input = self.text_edit_input.clone();
+
         let menu_state = self.context_menu.clone();
 
         div()
@@ -43,11 +43,11 @@ impl Render for PeeHole {
                 }),
             )
             .child(drag_bar(self.settings.is_pinned_top, cx))
-            .when_some(text_edit_input, |root, input| {
-                root.child(deferred(text_edit_modal(&input, cx)).with_priority(100))
+            .when_some(self.editor.text(), |root, editor| {
+                root.child(deferred(text_edit_modal(&editor.input, cx)).with_priority(100))
             })
             .when_some(menu_state, |root, menu| {
-                root.child(gpui::deferred(context_menu(&menu, window, cx)).with_priority(90))
+                root.child(deferred(context_menu(&menu, window, cx)).with_priority(90))
             })
             .child(
                 div()
@@ -62,12 +62,9 @@ impl Render for PeeHole {
                     .child(match self.current_page {
                         Page::Home => home_page(
                             &self.workspace,
-                            &self.selection.items,
-                            &self.selection.focus,
-                            self.renaming_item,
-                            self.rename_input.as_ref(),
+                            &self.selection,
+                            &self.editor,
                             &self.search,
-                            self.search_input.as_ref(),
                             window,
                             cx,
                         )

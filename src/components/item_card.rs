@@ -32,10 +32,7 @@ pub fn item_card(
         .on_mouse_down(
             MouseButton::Left,
             cx.listener(move |this, event: &gpui::MouseDownEvent, _, cx| {
-                if this.context_menu.is_some()
-                    || this.renaming_item.is_some()
-                    || this.editing_text_item.is_some()
-                {
+                if this.context_menu.is_some() || this.editor.is_active() {
                     return;
                 }
                 this.begin_pending_drag(id, event.position);
@@ -48,21 +45,30 @@ pub fn item_card(
             cx.listener(move |this, event: &gpui::MouseDownEvent, window, cx| {
                 cx.stop_propagation();
 
+                if this.editor.is_active() {
+                    return;
+                }
+
                 this.open_item_context_menu(id, event.position, window, cx);
             }),
         )
         .on_click(
             cx.listener(move |this, event: &gpui::ClickEvent, window, cx| {
-                this.cancel_pending_drag();
+                this.drag.cancel();
+                cx.stop_propagation();
 
-                if this.renaming_item == Some(id) || this.editing_text_item == Some(id) {
-                    cx.stop_propagation();
+                // Ignore clicks on the item currently being edited.
+                if this.editor.is_editing(id) {
                     return;
                 }
 
-                cx.stop_propagation();
+                // Prevent interaction with cards behind the text editor.
+                if this.editor.is_editing_text() {
+                    return;
+                }
 
-                if this.editing_item.is_some() {
+                // Clicking another item cancels inline renaming.
+                if this.editor.is_renaming() {
                     this.cancel_rename(window, cx);
                 }
 

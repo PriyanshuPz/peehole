@@ -1,7 +1,6 @@
 use std::collections::HashSet;
 
-use gpui::{AnyElement, Context, Entity, IntoElement, ParentElement, Styled, div, px};
-use gpui_component::input::InputState;
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 use uuid::Uuid;
 
 use crate::{
@@ -15,6 +14,7 @@ use crate::{
         item_card::card_label,
     },
     models::item::{Item, ItemContent},
+    state::editor::EditorState,
 };
 
 fn flush_columns(rows: &mut Vec<AnyElement>, columns: &mut [Vec<AnyElement>]) {
@@ -43,12 +43,12 @@ fn flush_columns(rows: &mut Vec<AnyElement>, columns: &mut [Vec<AnyElement>]) {
             .into_any_element(),
     );
 }
+
 pub fn masonry_view(
     layout: GridLayout,
     items: &Vec<&Item>,
     selected_items: &HashSet<Uuid>,
-    renaming_item: Option<Uuid>,
-    rename_input: Option<&Entity<InputState>>,
+    editor: &EditorState,
     cx: &mut Context<PeeHole>,
 ) -> impl IntoElement {
     let column_count = layout.columns;
@@ -61,12 +61,7 @@ pub fn masonry_view(
 
     for item in items {
         let selected = selected_items.contains(&item.id);
-
-        let item_rename_input = if renaming_item == Some(item.id) {
-            rename_input
-        } else {
-            None
-        };
+        let input = editor.rename_input_for(item.id);
 
         let mut size = match &item.content {
             ItemContent::File { .. } => layout.file_size(),
@@ -74,7 +69,7 @@ pub fn masonry_view(
             ItemContent::Text { text } => layout.text_size(text),
         };
 
-        if matches!(&item.content, ItemContent::Text { .. }) && item_rename_input.is_some() {
+        if matches!(&item.content, ItemContent::Text { .. }) && input.is_some() {
             size.height = size.height.max(280.0);
         }
         let card = match &item.content {
@@ -85,7 +80,7 @@ pub fn masonry_view(
                         .flex()
                         .flex_col()
                         .flex_shrink_0()
-                        .child(card_label(item.display_label(), item_rename_input)),
+                        .child(card_label(item.display_label(), input)),
                 )
                 .into_any_element(),
 

@@ -1,26 +1,17 @@
-use std::collections::HashSet;
-
-use gpui::{
-    Context, Entity, FocusHandle, IntoElement, MouseButton, ParentElement, Window, div, prelude::*,
-    px,
-};
-
-use gpui_component::input::InputState;
-use uuid::Uuid;
+use gpui::{Context, IntoElement, MouseButton, ParentElement, Window, div, prelude::*, px};
 
 use crate::{
     app::state::PeeHole,
     components::{cards::card_size::GridLayout, list_view::list_view, masonry_view::masonry_view},
     models::item::{Item, ItemContent},
     platform::drag_n_drop::DropContent,
+    state::{editor::EditorState, selection::SelectionState},
 };
 
 pub fn items_view(
     items: &Vec<&Item>,
-    grid_focus: &FocusHandle,
-    selected_items: &HashSet<Uuid>,
-    renaming_item: Option<Uuid>,
-    rename_input: Option<&Entity<InputState>>,
+    selection: &SelectionState,
+    editor: &EditorState,
     window: &Window,
     cx: &mut Context<PeeHole>,
 ) -> impl IntoElement {
@@ -30,17 +21,9 @@ pub fn items_view(
     let use_list_view = layout.columns == 1;
 
     let content = if use_list_view {
-        list_view(items, selected_items, renaming_item, rename_input, cx).into_any_element()
+        list_view(items, selection.items(), editor, cx).into_any_element()
     } else {
-        masonry_view(
-            layout,
-            items,
-            selected_items,
-            renaming_item,
-            rename_input,
-            cx,
-        )
-        .into_any_element()
+        masonry_view(layout, items, selection.items(), editor, cx).into_any_element()
     };
 
     let scroll_area = div()
@@ -52,13 +35,21 @@ pub fn items_view(
         .flex()
         .flex_col()
         .overflow_y_scroll()
-        .track_focus(grid_focus)
+        .track_focus(&selection.focus)
         .on_click(cx.listener(|this, _, window, cx| {
-            if this.editing_item.is_some() {
-                this.cancel_rename(window, cx);
-                cx.stop_propagation();
+            cx.stop_propagation();
+
+            // Ignore background clicks while the text editor is open.
+            if this.editor.is_editing_text() {
+                return;
             }
 
+            // Clicking the background cancels inline renaming.
+            if this.editor.is_renaming() {
+                this.cancel_rename(window, cx);
+            }
+
+            this.drag.cancel();
             this.selection.clear();
             this.selection.focus.focus(window, cx);
 
@@ -69,30 +60,29 @@ pub fn items_view(
             cx.listener(|this, event: &gpui::MouseDownEvent, window, cx| {
                 cx.stop_propagation();
 
+                if this.editor.is_active() {
+                    return;
+                }
+
                 this.open_workspace_context_menu(event.position, window, cx);
             }),
         )
         .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
-            if this.rename_input.is_some() {
-                if event.keystroke.key == "escape" {
-                    this.cancel_rename(window, cx);
+            let key = event.keystroke.key.as_str();
+            let ctrl = event.keystroke.modifiers.control;
+
+            if this.editor.is_active() {
+                if key == "escape" {
+                    this.cancel_edit(window, cx);
                     cx.stop_propagation();
                 }
 
                 return;
             }
 
-            if this.editing_text_item.is_some() {
-                if event.keystroke.key == "escape" {
-                    this.cancel_text_edit(window, cx);
-                    cx.stop_propagation();
-                }
-
-                return;
-            }
-
+            // Context menu shortcuts.
             if this.context_menu.is_some() {
-                if event.keystroke.key == "escape" {
+                if key == "escape" {
                     this.close_context_menu(cx);
                 }
 
@@ -100,45 +90,43 @@ pub fn items_view(
                 return;
             }
 
-            if event.keystroke.modifiers.control && event.keystroke.key == "f" {
-                this.focus_search(window, cx);
+            match key {
+                // Search
+                "f" if ctrl => {
+                    this.focus_search(window, cx);
+                }
 
-                cx.stop_propagation();
-                return;
-            }
-
-            match event.keystroke.key.as_str() {
+                // Delete selected items
                 "delete" => {
                     this.delete_selected();
                 }
 
+                // Rename or edit selected item
                 "f2" => {
-                    if this.selection.items.len() == 1 {
-                        if let Some(id) = this.selection.items.iter().next().copied() {
-                            let is_text = this
-                                .workspace
-                                .active_session
-                                .items
-                                .iter()
-                                .find(|item| item.id == id)
-                                .is_some_and(|item| {
-                                    matches!(&item.content, ItemContent::Text { .. })
-                                });
+                    if let Some(id) = this.selection.single() {
+                        let is_text = this
+                            .workspace
+                            .active_session
+                            .items
+                            .iter()
+                            .find(|item| item.id == id)
+                            .is_some_and(|item| matches!(&item.content, ItemContent::Text { .. }));
 
-                            if is_text {
-                                this.start_text_edit(id, window, cx);
-                            } else {
-                                this.start_rename(id, window, cx);
-                            }
+                        if is_text {
+                            this.start_text_edit(id, window, cx);
+                        } else {
+                            this.start_rename(id, window, cx);
                         }
                     }
                 }
 
-                "a" if event.keystroke.modifiers.control => {
+                // Select all visible items
+                "a" if ctrl => {
                     this.select_all_visible();
                 }
 
-                "v" if event.keystroke.modifiers.control => {
+                // Paste text from clipboard
+                "v" if ctrl => {
                     if let Some(clipboard) = cx.read_from_clipboard() {
                         if let Some(text) = clipboard.text() {
                             this.handle_drop(DropContent::Text(text.to_string()), cx);
@@ -146,6 +134,7 @@ pub fn items_view(
                     }
                 }
 
+                // Clear search or selection
                 "escape" => {
                     if !this.search.query.is_empty() {
                         this.clear_search(window, cx);

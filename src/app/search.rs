@@ -1,37 +1,47 @@
 use gpui::{AppContext, Context, Window};
 use gpui_component::input::{InputEvent, InputState};
 
-use crate::{app::state::PeeHole, models::search::SearchFilter};
+use crate::{app::state::PeeHole, state::search::SearchFilter};
 
 impl PeeHole {
     pub fn init_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.search_input.is_some() {
+        if self.search.is_initialized() {
             return;
         }
 
-        let input = cx.new(|cx| InputState::new(window, cx).placeholder("Search items..."));
+        let input = cx.new(|cx| {
+            InputState::new(window, cx)
+                .default_value(self.search.query.clone())
+                .placeholder("Search items...")
+        });
 
-        self.search_subscription =
-            Some(
-                cx.subscribe_in(&input, window, |this, input, event: &InputEvent, _, cx| {
-                    if matches!(event, InputEvent::Change) {
-                        this.search.query = input.read(cx).value().to_string();
+        let subscription =
+            cx.subscribe_in(&input, window, |this, input, event: &InputEvent, _, cx| {
+                if !matches!(event, InputEvent::Change) {
+                    return;
+                }
 
-                        this.reset_search_selection();
-                        cx.notify();
-                    }
-                }),
-            );
+                let query = input.read(cx).value().to_string();
 
-        self.search_input = Some(input);
+                if this.search.query == query {
+                    return;
+                }
+
+                this.search.set_query(query);
+                this.reset_search_selection();
+
+                cx.notify();
+            });
+
+        self.search.init(input, subscription);
 
         cx.notify();
     }
 
     pub fn reset_search_selection(&mut self) {
         self.selection.clear();
-        self.cancel_pending_drag();
-        self.clear_rename_state();
+        self.drag.cancel();
+        self.editor.clear();
         self.context_menu = None;
     }
 
@@ -40,14 +50,14 @@ impl PeeHole {
             return;
         }
 
-        self.search.filter = filter;
+        self.search.set_filter(filter);
         self.reset_search_selection();
 
         cx.notify();
     }
 
     pub fn focus_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(input) = &self.search_input {
+        if let Some(input) = &self.search.input() {
             input.update(cx, |state, cx| {
                 state.focus(window, cx);
             });
@@ -55,9 +65,9 @@ impl PeeHole {
     }
 
     pub fn clear_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.search.query.clear();
+        self.search.clear();
 
-        if let Some(input) = &self.search_input {
+        if let Some(input) = &self.search.input() {
             input.update(cx, |state, cx| {
                 state.set_value("", window, cx);
             });

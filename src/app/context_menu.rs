@@ -17,7 +17,7 @@ impl PeeHole {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.editing_text_item.is_some() || self.renaming_item.is_some() {
+        if self.editor.is_active() {
             return;
         }
 
@@ -39,13 +39,11 @@ impl PeeHole {
 
         self.cancel_pending_drag();
 
-        if !self.selection.items.contains(&id) {
-            self.selection.items.clear();
-            self.selection.items.insert(id);
-            self.selection.anchor = Some(id);
+        if !self.selection.contains(&id) {
+            self.select_item(id, false, false);
         }
 
-        let target = if self.selection.items.len() > 1 {
+        let target = if self.selection.items().len() > 1 {
             ContextMenuTarget::Selection
         } else {
             target
@@ -63,7 +61,7 @@ impl PeeHole {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.editing_text_item.is_some() || self.renaming_item.is_some() {
+        if self.editor.is_active() {
             return;
         }
 

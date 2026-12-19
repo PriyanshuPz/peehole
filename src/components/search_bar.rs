@@ -1,19 +1,18 @@
-use gpui::{Context, Entity, MouseButton, div, prelude::*, px, rgb};
+use gpui::{Context, MouseButton, div, prelude::*, px, rgb};
 
-use gpui_component::input::{Input, InputState};
+use gpui_component::input::Input;
 
 use crate::{
     app::state::PeeHole,
     components::item_icon_mapper::svg_icon,
-    models::search::{SearchFilter, SearchState},
+    state::search::{SearchFilter, SearchState},
 };
 
 pub fn search_bar(
-    input: &Entity<InputState>,
     search: &SearchState,
     visible_count: usize,
     cx: &mut Context<PeeHole>,
-) -> impl IntoElement {
+) -> impl IntoElement + use<> {
     div()
         .id("search-bar")
         .w_full()
@@ -23,53 +22,56 @@ pub fn search_bar(
         .px_3()
         .pt_2()
         .gap_2()
-        .child(
-            div()
-                .id("search-input-container")
-                .w_full()
-                .flex()
-                .items_center()
-                .gap_2()
-                .px_2()
-                .rounded_md()
-                .bg(rgb(0x222222))
-                .border_1()
-                .border_color(rgb(0x383838))
-                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
-                    if event.keystroke.key == "escape" {
-                        this.clear_search(window, cx);
-                        this.selection.focus.focus(window, cx);
-
+        .when_some(search.input(), |root, input| {
+            root.child(
+                div()
+                    .id("search-input-container")
+                    .w_full()
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .px_2()
+                    .rounded_md()
+                    .bg(rgb(0x222222))
+                    .border_1()
+                    .border_color(rgb(0x383838))
+                    .on_mouse_down(MouseButton::Left, |_, _, cx| {
                         cx.stop_propagation();
-                    }
-                }))
-                .child(
-                    div().flex_1().min_w_0().child(
-                        Input::new(input)
-                            .appearance(false)
-                            .w_full()
-                            .text_sm()
-                            .text_color(rgb(0xdddddd)),
-                    ),
-                )
-                .when(!search.query.is_empty(), |container| {
-                    container.child(
-                        div()
-                            .id("clear-search")
-                            .cursor_pointer()
-                            .rounded_md()
-                            .text_color(rgb(0xaaaaaa))
-                            .hover(|style| style.bg(rgb(0x353535)))
-                            .on_click(cx.listener(|this, _, window, cx| {
-                                cx.stop_propagation();
-                                this.clear_search(window, cx);
-                            }))
-                            .child(svg_icon("x").size(px(16.0))),
+                    })
+                    .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
+                        if event.keystroke.key == "escape" {
+                            this.clear_search(window, cx);
+                            this.selection.focus.focus(window, cx);
+
+                            cx.stop_propagation();
+                        }
+                    }))
+                    .child(
+                        div().flex_1().min_w_0().child(
+                            Input::new(input)
+                                .appearance(false)
+                                .w_full()
+                                .text_sm()
+                                .text_color(rgb(0xdddddd)),
+                        ),
                     )
-                }),
-        )
-        // Filters
+                    .when(!search.query.is_empty(), |container| {
+                        container.child(
+                            div()
+                                .id("clear-search")
+                                .cursor_pointer()
+                                .rounded_md()
+                                .text_color(rgb(0xaaaaaa))
+                                .hover(|style| style.bg(rgb(0x353535)))
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    cx.stop_propagation();
+                                    this.clear_search(window, cx);
+                                }))
+                                .child(svg_icon("x").size(px(16.0))),
+                        )
+                    }),
+            )
+        })
         .child(
             div()
                 .w_full()
@@ -78,18 +80,15 @@ pub fn search_bar(
                 .justify_between()
                 .pb_1()
                 .child(
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap_1()
-                        .child(filter_button("All", SearchFilter::All, search.filter, cx))
-                        .child(filter_button(
-                            "Files",
-                            SearchFilter::Files,
-                            search.filter,
-                            cx,
-                        ))
-                        .child(filter_button("Text", SearchFilter::Text, search.filter, cx)),
+                    div().flex().items_center().gap_1().children(
+                        [
+                            ("All", SearchFilter::All),
+                            ("Files", SearchFilter::Files),
+                            ("Text", SearchFilter::Text),
+                        ]
+                        .into_iter()
+                        .map(|(label, filter)| filter_button(label, filter, search.filter, cx)),
+                    ),
                 )
                 .child(
                     div()
@@ -105,7 +104,7 @@ fn filter_button(
     filter: SearchFilter,
     active_filter: SearchFilter,
     cx: &mut Context<PeeHole>,
-) -> impl IntoElement {
+) -> impl IntoElement + use<> {
     let active = filter == active_filter;
 
     div()
