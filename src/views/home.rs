@@ -25,12 +25,14 @@ pub fn home_page(
     window: &mut Window,
     cx: &mut Context<PeeHole>,
 ) -> impl IntoElement + use<> {
-    let visible_items: Vec<&Item> = workspace
+    let mut visible_items: Vec<&Item> = workspace
         .active_session
         .items
         .iter()
         .filter(|item| search.matches(item))
         .collect();
+
+    visible_items.sort_by(|a, b| b.added_at.cmp(&a.added_at));
 
     let visible_count = visible_items.len();
     let is_workspace_empty = workspace.active_session.items.is_empty();

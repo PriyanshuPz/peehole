@@ -1,10 +1,31 @@
-use std::path::PathBuf;
+use std::{path::PathBuf, sync::Arc};
 
 use chrono::{DateTime, Utc};
+use gpui::{AnyElement, IntoElement, ObjectFit, RenderImage, Styled, StyledImage, img};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::models::item_kind::ItemKind;
+use crate::{components::item_icon_mapper::item_icon, models::item_kind::ItemKind};
+
+#[derive(Clone, Default)]
+pub enum ItemPreview {
+    #[default]
+    Pending,
+    Loading,
+    Thumbnail(Arc<RenderImage>),
+    Icon,
+}
+
+impl std::fmt::Debug for ItemPreview {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Pending => f.write_str("Pending"),
+            Self::Loading => f.write_str("Loading"),
+            Self::Thumbnail(_) => f.write_str("Thumbnail"),
+            Self::Icon => f.write_str("Icon"),
+        }
+    }
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
@@ -19,6 +40,9 @@ pub struct Item {
     pub content: ItemContent,
     pub label: Option<String>,
     pub added_at: DateTime<Utc>,
+
+    #[serde(skip)]
+    pub preview: ItemPreview,
 }
 
 impl Item {
@@ -28,6 +52,7 @@ impl Item {
             content: ItemContent::File { path },
             label: None,
             added_at: Utc::now(),
+            preview: ItemPreview::Pending,
         }
     }
 
@@ -37,6 +62,7 @@ impl Item {
             content: ItemContent::Text { text },
             label: None,
             added_at: Utc::now(),
+            preview: ItemPreview::Icon,
         }
     }
 
@@ -45,6 +71,31 @@ impl Item {
             ItemContent::File { path } => Some(path),
             _ => None,
         }
+    }
+
+    pub fn thumbnail(&self) -> AnyElement {
+        match &self.preview {
+            ItemPreview::Thumbnail(image) => img(image.clone())
+                .size_full()
+                .object_fit(ObjectFit::Contain)
+                .rounded_md()
+                .into_any_element(),
+
+            _ => match &self.content {
+                ItemContent::File { path } => item_icon(path).into_any_element(),
+                ItemContent::Text { .. } => gpui::svg()
+                    .path("icons/file-text.svg")
+                    .size_12()
+                    .into_any_element(),
+            },
+        }
+    }
+
+    pub fn reset_preview(&mut self) {
+        self.preview = match &self.content {
+            ItemContent::File { .. } => ItemPreview::Pending,
+            ItemContent::Text { .. } => ItemPreview::Icon,
+        };
     }
 
     pub fn kind(&self) -> ItemKind {

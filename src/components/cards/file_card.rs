@@ -2,11 +2,7 @@ use std::path::Path;
 
 use gpui::{Context, div, prelude::*, rgb};
 
-use crate::{
-    app::PeeHole,
-    components::{item_card::item_card, item_icon_mapper::item_icon},
-    models::item::Item,
-};
+use crate::{app::PeeHole, components::item_card::item_card, models::item::Item};
 
 pub fn file_card(
     item: &Item,
@@ -15,6 +11,8 @@ pub fn file_card(
     cx: &mut Context<PeeHole>,
 ) -> gpui::Stateful<gpui::Div> {
     let kind = item.kind();
+
+    let preview = item.thumbnail();
 
     let size = file_size(path);
 
@@ -52,7 +50,7 @@ pub fn file_card(
                 .items_center()
                 .justify_center()
                 .overflow_hidden()
-                .child(item_icon(path)),
+                .child(preview),
         )
 }
 

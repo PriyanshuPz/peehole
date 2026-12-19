@@ -4,11 +4,11 @@ use gpui_component::input::InputState;
 
 use crate::{
     app::PeeHole,
-    components::{
-        item_card::{card_label, item_card},
-        item_icon_mapper::{item_icon, svg_icon},
+    components::item_card::{card_label, item_card},
+    models::{
+        item::{Item, ItemContent},
+        item_kind::ItemKind,
     },
-    models::item::{Item, ItemContent},
 };
 
 pub fn list_card(
@@ -17,10 +17,7 @@ pub fn list_card(
     rename_input: Option<&Entity<InputState>>,
     cx: &mut Context<PeeHole>,
 ) -> impl IntoElement + use<> {
-    let icon = match &item.content {
-        ItemContent::File { path } => item_icon(path),
-        ItemContent::Text { .. } => svg_icon("file-text"),
-    };
+    let preview = item.thumbnail();
 
     let description = match &item.content {
         ItemContent::File { path } => {
@@ -56,18 +53,19 @@ pub fn list_card(
         .px_3()
         .py_2()
         .overflow_hidden()
-        .child(
-            div()
-                .size(px(30.0))
-                .flex_shrink_0()
-                .flex()
-                .items_center()
-                .justify_center()
-                .rounded_md()
-                .bg(rgb(0x303030))
-                .text_sm()
-                .child(icon),
-        )
+        .when(item.kind() != ItemKind::Text, |p| {
+            p.child(
+                div()
+                    .size(px(30.0))
+                    .flex_shrink_0()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded_md()
+                    .text_sm()
+                    .child(preview),
+            )
+        })
         .child(
             div()
                 .flex_1()

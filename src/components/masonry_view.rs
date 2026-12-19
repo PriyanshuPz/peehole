@@ -77,7 +77,6 @@ pub fn masonry_view(
         if matches!(&item.content, ItemContent::Text { .. }) && item_rename_input.is_some() {
             size.height = size.height.max(280.0);
         }
-
         let card = match &item.content {
             ItemContent::File { path } => file_card(item, path, selected, cx)
                 .child(

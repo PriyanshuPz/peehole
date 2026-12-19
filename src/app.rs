@@ -16,11 +16,12 @@ use crate::components::context_menu::context_menu;
 use crate::components::text_edit_modal::text_edit_modal;
 use crate::models::context_menu::{ContextMenuAction, ContextMenuState, ContextMenuTarget};
 use crate::models::drag::PendingDrag;
-use crate::models::item::{Item, ItemContent};
+use crate::models::item::{Item, ItemContent, ItemPreview};
 use crate::models::search::{SearchFilter, SearchState};
 use crate::models::settings::{Hotkey, Settings};
 use crate::platform::drag_n_drop::{DropContent, DropRegistration, drag_files, drag_text};
 use crate::platform::hotkey::{register_hotkey, unregister_hotkey};
+use crate::platform::thumbnails::load_thumbnail;
 use crate::platform::window::register_drop_target;
 use crate::storage::save_settings;
 use crate::{
@@ -152,6 +153,65 @@ impl PeeHole {
         self.search_input = Some(input);
 
         cx.notify();
+    }
+
+    pub fn load_pending_previews(&mut self, cx: &mut Context<Self>) {
+        let mut pending = Vec::new();
+
+        for item in &mut self.workspace.active_session.items {
+            if !matches!(&item.preview, ItemPreview::Pending) {
+                continue;
+            }
+
+            let Some(path) = item.path().cloned() else {
+                item.preview = ItemPreview::Icon;
+                continue;
+            };
+
+            item.preview = ItemPreview::Loading;
+
+            pending.push((item.id, path));
+        }
+
+        for (id, path) in pending {
+            cx.spawn(async move |this, cx| {
+                let thumbnail_path = path.clone();
+
+                let thumbnail = cx
+                    .background_executor()
+                    .spawn(async move { load_thumbnail(&thumbnail_path, 256) })
+                    .await;
+
+                let _ = this.update(cx, |this, cx| {
+                    let Some(item) = this
+                        .workspace
+                        .active_session
+                        .items
+                        .iter_mut()
+                        .find(|item| item.id == id)
+                    else {
+                        return;
+                    };
+
+                    // Ignore results for files that were renamed.
+                    if item.path() != Some(&path) {
+                        return;
+                    }
+
+                    if !matches!(&item.preview, ItemPreview::Loading) {
+                        return;
+                    }
+
+                    item.preview = match thumbnail {
+                        Some(image) => ItemPreview::Thumbnail(image),
+                        None => ItemPreview::Icon,
+                    };
+
+                    cx.notify();
+                });
+            })
+            .detach();
+        }
     }
 
     pub fn begin_pending_drag(&mut self, id: Uuid, position: Point<Pixels>) {
@@ -860,6 +920,7 @@ impl PeeHole {
                 .map_err(|err| format!("Failed to rename file: {}", err))?;
 
             *path = new_path;
+            item.reset_preview();
         }
 
         item.label = None;
@@ -952,6 +1013,9 @@ impl PeeHole {
 
 impl Render for PeeHole {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if self.current_page == Page::Home {
+            self.load_pending_previews(cx);
+        }
         let text_edit_input = self.text_edit_input.clone();
         let menu_state = self.context_menu.clone();
 
