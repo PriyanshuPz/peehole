@@ -1,4 +1,4 @@
-use gpui::{Context, Entity, IntoElement, div, prelude::*, px, rgb};
+use gpui::{Context, Entity, IntoElement, div, prelude::*, px};
 
 use gpui_component::input::InputState;
 
@@ -9,6 +9,7 @@ use crate::{
         item::{Item, ItemContent},
         item_kind::ItemKind,
     },
+    theme::PeeholeTheme,
 };
 
 pub fn list_card(
@@ -17,23 +18,20 @@ pub fn list_card(
     rename_input: Option<&Entity<InputState>>,
     cx: &mut Context<PeeHole>,
 ) -> impl IntoElement + use<> {
-    let preview = item.thumbnail();
-
     let description = match &item.content {
         ItemContent::File { path } => {
             if path.is_dir() {
                 "Folder".to_string()
             } else {
-                let extension = path
-                    .extension()
+                path.extension()
                     .map(|ext| ext.to_string_lossy().to_uppercase())
-                    .unwrap_or_else(|| "File".to_string());
-
-                extension
+                    .unwrap_or_else(|| "File".to_string())
             }
         }
 
-        ItemContent::Text { text } => format!("Text · {} chars", text.chars().count()),
+        ItemContent::Text { text } => {
+            format!("Text · {} chars", text.chars().count())
+        }
     };
 
     let label = match &item.content {
@@ -42,51 +40,57 @@ pub fn list_card(
         ItemContent::Text { text } => text.split_whitespace().collect::<Vec<_>>().join(" "),
     };
 
+    let is_file = item.kind() != ItemKind::Text;
+
+    let theme = PeeholeTheme::global(cx);
+    let colors = theme.colors;
+    let is_dark = theme.is_dark();
+
+    let preview = item.thumbnail(colors, is_dark);
+
     item_card(item, selected, cx)
         .w_full()
-        .h(px(64.0))
-        .min_w_0()
-        .flex()
+        .h(px(54.0))
         .flex_row()
         .items_center()
-        .gap_3()
-        .px_3()
-        .py_2()
-        .overflow_hidden()
-        .when(item.kind() != ItemKind::Text, |p| {
-            p.child(
+        .gap(px(10.0))
+        .px(px(10.0))
+        .py(px(6.0))
+        // File thumbnail
+        .when(is_file, |row| {
+            row.child(
                 div()
-                    .size(px(30.0))
+                    .size(px(34.0))
                     .flex_shrink_0()
                     .flex()
                     .items_center()
                     .justify_center()
-                    .rounded_md()
-                    .text_sm()
+                    .rounded(px(7.0))
+                    .overflow_hidden()
+                    .bg(colors.background.opacity(0.5))
                     .child(preview),
             )
         })
+        // Item information
         .child(
             div()
                 .flex_1()
                 .min_w_0()
                 .flex()
                 .flex_col()
-                .gap_1()
+                .justify_center()
+                .gap(px(2.0))
                 .overflow_hidden()
+                // Filename or text preview
+                .child(card_label(label, rename_input, colors))
+                // Secondary information
                 .child(
                     div()
                         .w_full()
                         .min_w_0()
-                        .text_sm()
-                        .text_color(rgb(0xdddddd))
-                        .child(card_label(label, rename_input)),
-                )
-                .child(
-                    div()
                         .text_xs()
-                        .text_color(rgb(0x888888))
                         .truncate()
+                        .text_color(colors.foreground_subtle)
                         .child(description),
                 ),
         )

@@ -14,10 +14,12 @@ pub fn items_view(
     editor: &EditorState,
     window: &Window,
     cx: &mut Context<PeeHole>,
-) -> impl IntoElement {
+) -> impl IntoElement + use<> {
     const PADDING: f32 = 12.0;
+    const TOP_PADDING: f32 = 4.0;
 
     let layout = GridLayout::new(f32::from(window.viewport_size().width));
+
     let use_list_view = layout.columns == 1;
 
     let content = if use_list_view {
@@ -36,15 +38,14 @@ pub fn items_view(
         .flex_col()
         .overflow_y_scroll()
         .track_focus(&selection.focus)
+        // Background click
         .on_click(cx.listener(|this, _, window, cx| {
             cx.stop_propagation();
 
-            // Ignore background clicks while the text editor is open.
             if this.editor.is_editing_text() {
                 return;
             }
 
-            // Clicking the background cancels inline renaming.
             if this.editor.is_renaming() {
                 this.cancel_rename(window, cx);
             }
@@ -55,6 +56,7 @@ pub fn items_view(
 
             cx.notify();
         }))
+        // Workspace context menu
         .on_mouse_down(
             MouseButton::Right,
             cx.listener(|this, event: &gpui::MouseDownEvent, window, cx| {
@@ -67,6 +69,7 @@ pub fn items_view(
                 this.open_workspace_context_menu(event.position, window, cx);
             }),
         )
+        // Workspace keyboard shortcuts
         .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
             let key = event.keystroke.key.as_str();
             let ctrl = event.keystroke.modifiers.control;
@@ -80,7 +83,6 @@ pub fn items_view(
                 return;
             }
 
-            // Context menu shortcuts.
             if this.context_menu.is_some() {
                 if key == "escape" {
                     this.close_context_menu(cx);
@@ -96,12 +98,19 @@ pub fn items_view(
                     this.focus_search(window, cx);
                 }
 
-                // Delete selected items
+                // Open selected item
+                "enter" => {
+                    if let Some(id) = this.selection.single() {
+                        this.open_item(id, cx);
+                    }
+                }
+
+                // Remove selected items
                 "delete" => {
                     this.delete_selected();
                 }
 
-                // Rename or edit selected item
+                // Rename file or edit text
                 "f2" => {
                     if let Some(id) = this.selection.single() {
                         let is_text = this
@@ -125,7 +134,7 @@ pub fn items_view(
                     this.select_all_visible();
                 }
 
-                // Paste text from clipboard
+                // Paste text
                 "v" if ctrl => {
                     if let Some(clipboard) = cx.read_from_clipboard() {
                         if let Some(text) = clipboard.text() {
@@ -149,6 +158,7 @@ pub fn items_view(
             cx.stop_propagation();
             cx.notify();
         }))
+        // Workspace content
         .child(
             div()
                 .w_full()
@@ -156,10 +166,13 @@ pub fn items_view(
                 .flex()
                 .flex_col()
                 .flex_shrink_0()
-                .p(px(PADDING))
+                .px(px(PADDING))
+                .pt(px(TOP_PADDING))
+                .pb(px(PADDING))
                 .child(content),
         );
 
+    // Transparent viewport
     div()
         .id("items-viewport")
         .relative()

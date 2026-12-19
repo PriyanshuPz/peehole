@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
+
 use uuid::Uuid;
 
 use crate::{
@@ -15,6 +16,7 @@ use crate::{
     },
     models::item::{Item, ItemContent},
     state::editor::EditorState,
+    theme::PeeholeTheme,
 };
 
 fn flush_columns(rows: &mut Vec<AnyElement>, columns: &mut [Vec<AnyElement>]) {
@@ -46,12 +48,13 @@ fn flush_columns(rows: &mut Vec<AnyElement>, columns: &mut [Vec<AnyElement>]) {
 
 pub fn masonry_view(
     layout: GridLayout,
-    items: &Vec<&Item>,
+    items: &[&Item],
     selected_items: &HashSet<Uuid>,
     editor: &EditorState,
     cx: &mut Context<PeeHole>,
-) -> impl IntoElement {
-    let column_count = layout.columns;
+) -> impl IntoElement + use<> {
+    let column_count = layout.columns.max(1);
+    let colors = PeeholeTheme::global(cx).colors;
 
     let mut rows = Vec::<AnyElement>::new();
 
@@ -61,28 +64,25 @@ pub fn masonry_view(
 
     for item in items {
         let selected = selected_items.contains(&item.id);
-        let input = editor.rename_input_for(item.id);
 
-        let mut size = match &item.content {
+        let size = match &item.content {
             ItemContent::File { .. } => layout.file_size(),
 
             ItemContent::Text { text } => layout.text_size(text),
         };
 
-        if matches!(&item.content, ItemContent::Text { .. }) && input.is_some() {
-            size.height = size.height.max(280.0);
-        }
         let card = match &item.content {
-            ItemContent::File { path } => file_card(item, path, selected, cx)
-                .child(
-                    div()
-                        .w_full()
-                        .flex()
-                        .flex_col()
-                        .flex_shrink_0()
-                        .child(card_label(item.display_label(), input)),
-                )
-                .into_any_element(),
+            ItemContent::File { path } => {
+                let input = editor.rename_input_for(item.id);
+
+                file_card(item, path, selected, cx)
+                    .child(div().w_full().min_w_0().flex_shrink_0().child(card_label(
+                        item.display_label(),
+                        input,
+                        colors,
+                    )))
+                    .into_any_element()
+            }
 
             ItemContent::Text { text } => {
                 text_card(item, text, selected, size.preview_limit, cx).into_any_element()
@@ -94,7 +94,6 @@ pub fn masonry_view(
             .h(px(size.height))
             .min_w_0()
             .flex_shrink_0()
-            .overflow_hidden()
             .child(card)
             .into_any_element();
 
@@ -104,18 +103,20 @@ pub fn masonry_view(
             column_heights.fill(0.0);
 
             rows.push(card);
-        } else {
-            let shortest_column = column_heights
-                .iter()
-                .enumerate()
-                .min_by(|(_, a), (_, b)| a.total_cmp(b))
-                .map(|(index, _)| index)
-                .unwrap_or(0);
 
-            columns[shortest_column].push(card);
-
-            column_heights[shortest_column] += size.height + GAP;
+            continue;
         }
+
+        let shortest_column = column_heights
+            .iter()
+            .enumerate()
+            .min_by(|(_, a), (_, b)| a.total_cmp(b))
+            .map(|(index, _)| index)
+            .unwrap_or(0);
+
+        columns[shortest_column].push(card);
+
+        column_heights[shortest_column] += size.height + GAP;
     }
 
     flush_columns(&mut rows, &mut columns);

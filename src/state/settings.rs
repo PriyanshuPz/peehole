@@ -1,13 +1,17 @@
-use gpui::Window;
+use gpui::{App, Window};
 
 use crate::{
-    models::settings::{Hotkey, Settings},
+    models::{
+        appearance::{AccentColor, AnimationSpeed, AppTheme},
+        settings::{Hotkey, Settings},
+    },
     platform::{
         hotkey::{register_hotkey, unregister_hotkey},
         tray::init_tray,
         window::{is_window_pinned, set_window_pin, toggle_window_pin},
     },
     storage::{load_settings, save_settings},
+    theme::PeeholeTheme,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -187,6 +191,60 @@ impl SettingsState {
             self.settings.hotkey_enabled = true;
         }
 
+        self.persist();
+    }
+
+    pub fn apply_appearance(&self, window: Option<&mut Window>, cx: &mut App) {
+        PeeholeTheme::apply(&self.settings.appearance, window, cx);
+    }
+
+    pub fn set_theme(&mut self, theme: AppTheme, window: &mut Window, cx: &mut App) {
+        if self.settings.appearance.theme == theme {
+            return;
+        }
+
+        self.settings_error = None;
+        self.settings.appearance.theme = theme;
+
+        self.apply_appearance(Some(window), cx);
+        self.persist();
+    }
+
+    pub fn set_accent(&mut self, accent: AccentColor, window: &mut Window, cx: &mut App) {
+        if self.settings.appearance.accent == accent {
+            return;
+        }
+
+        self.settings_error = None;
+        self.settings.appearance.accent = accent;
+
+        self.apply_appearance(Some(window), cx);
+        self.persist();
+    }
+
+    pub fn toggle_animations(&mut self, window: &mut Window, cx: &mut App) {
+        self.settings_error = None;
+
+        self.settings.appearance.animations = !self.settings.appearance.animations;
+
+        self.apply_appearance(Some(window), cx);
+        self.persist();
+    }
+
+    pub fn set_animation_speed(
+        &mut self,
+        speed: AnimationSpeed,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        if self.settings.appearance.animation_speed == speed {
+            return;
+        }
+
+        self.settings_error = None;
+        self.settings.appearance.animation_speed = speed;
+
+        self.apply_appearance(Some(window), cx);
         self.persist();
     }
 }

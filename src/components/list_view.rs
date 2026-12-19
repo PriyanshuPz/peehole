@@ -9,6 +9,8 @@ use crate::{
     state::editor::EditorState,
 };
 
+const LIST_GAP: f32 = 4.0;
+
 pub fn list_view(
     items: &[&Item],
     selected_items: &HashSet<Uuid>,
@@ -22,15 +24,13 @@ pub fn list_view(
         .flex_shrink_0()
         .flex()
         .flex_col()
-        .gap(px(6.0))
+        .gap(px(LIST_GAP))
         .children(items.iter().map(|item| {
-            let input = editor.rename_input_for(item.id);
-
-            div().w_full().min_w_0().flex_shrink_0().child(list_card(
+            list_card(
                 item,
                 selected_items.contains(&item.id),
-                input,
+                editor.rename_input_for(item.id),
                 cx,
-            ))
+            )
         }))
 }

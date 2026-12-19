@@ -1,5 +1,6 @@
 pub mod cards;
 pub mod context_menu;
+pub mod drag_bar;
 pub mod drag_item;
 pub mod item_card;
 pub mod item_icon_mapper;
@@ -9,4 +10,3 @@ pub mod list_view;
 pub mod masonry_view;
 pub mod search_bar;
 pub mod text_edit_modal;
-pub mod top_dragbar;

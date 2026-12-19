@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use crate::models::appearance::AppearanceSettings;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
@@ -9,6 +11,8 @@ pub struct Settings {
     pub hotkey_enabled: bool,
     pub hotkey: Hotkey,
     pub spawn_compact: bool,
+
+    pub appearance: AppearanceSettings,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -39,6 +43,8 @@ impl Default for Settings {
             hotkey_enabled: true,
             hotkey: Hotkey::CtrlShiftSpace,
             spawn_compact: true,
+
+            appearance: AppearanceSettings::default(),
         }
     }
 }

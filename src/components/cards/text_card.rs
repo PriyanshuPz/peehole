@@ -1,6 +1,8 @@
-use gpui::{Context, div, prelude::*, rgb};
+use gpui::{Context, div, prelude::*, px};
 
-use crate::{app::state::PeeHole, components::item_card::item_card, models::item::Item};
+use crate::{
+    app::state::PeeHole, components::item_card::item_card, models::item::Item, theme::PeeholeTheme,
+};
 
 pub fn text_card(
     item: &Item,
@@ -9,6 +11,8 @@ pub fn text_card(
     preview_limit: usize,
     cx: &mut Context<PeeHole>,
 ) -> gpui::Stateful<gpui::Div> {
+    let colors = PeeholeTheme::global(cx).colors;
+
     let count = text.chars().count();
 
     let mut preview: String = text.chars().take(preview_limit).collect();
@@ -18,15 +22,10 @@ pub fn text_card(
     }
 
     item_card(item, selected, cx)
-        .size_full()
-        .min_w_0()
-        .min_h_0()
-        .flex()
-        .flex_col()
         .items_start()
-        .overflow_hidden()
-        .p_2()
-        .gap_1()
+        .p(px(10.0))
+        .gap(px(4.0))
+        // Text preview
         .child(
             div()
                 .w_full()
@@ -36,15 +35,20 @@ pub fn text_card(
                 .overflow_hidden()
                 .text_sm()
                 .text_left()
-                .text_color(rgb(0xdddddd))
+                .line_height(px(19.0))
+                .text_color(colors.foreground)
                 .child(preview),
         )
+        // Character count
         .child(
             div()
                 .w_full()
                 .flex_shrink_0()
+                .flex()
+                .items_center()
+                .justify_end()
                 .text_xs()
-                .text_color(rgb(0x777777))
+                .text_color(colors.foreground_subtle)
                 .child(format!("{count} chars")),
         )
 }

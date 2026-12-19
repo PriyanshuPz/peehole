@@ -4,12 +4,14 @@ pub mod components;
 
 use gpui::{App, AppContext, Bounds, QuitMode, WindowBounds, WindowOptions, px, size};
 
+mod animation;
 mod app;
 mod assets;
 mod models;
 mod platform;
 mod state;
 mod storage;
+mod theme;
 mod version;
 
 mod views {
@@ -17,9 +19,8 @@ mod views {
     pub mod settings;
 }
 
-use crate::app::state::PeeHole;
+use crate::{app::state::PeeHole, storage::load_settings, theme::PeeholeTheme};
 use assets::Assets;
-use gpui_component::{Theme, ThemeMode};
 use gpui_platform::application;
 
 fn main() {
@@ -28,7 +29,10 @@ fn main() {
         .with_quit_mode(QuitMode::LastWindowClosed)
         .run(|cx: &mut App| {
             gpui_component::init(cx);
-            Theme::change(ThemeMode::Dark, None, cx);
+
+            let settings = load_settings().unwrap_or_default();
+
+            PeeholeTheme::apply(&settings.appearance, None, cx);
 
             let bounds = Bounds::centered(None, size(px(500.0), px(500.0)), cx);
             let window_handle = cx.open_window(

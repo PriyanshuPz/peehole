@@ -1,3 +1,4 @@
+pub mod appearance;
 pub mod context_menu;
 pub mod drag;
 pub mod item;

@@ -5,7 +5,10 @@ use gpui::{AnyElement, IntoElement, ObjectFit, RenderImage, Styled, StyledImage,
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::{components::item_icon_mapper::item_icon, models::item_kind::ItemKind};
+use crate::{
+    components::item_icon_mapper::item_icon, models::item_kind::ItemKind,
+    theme::colors::ThemeColors,
+};
 
 #[derive(Clone, Default)]
 pub enum ItemPreview {
@@ -73,7 +76,7 @@ impl Item {
         }
     }
 
-    pub fn thumbnail(&self) -> AnyElement {
+    pub fn thumbnail(&self, colors: ThemeColors, is_dark: bool) -> AnyElement {
         match &self.preview {
             ItemPreview::Thumbnail(image) => img(image.clone())
                 .size_full()
@@ -82,7 +85,7 @@ impl Item {
                 .into_any_element(),
 
             _ => match &self.content {
-                ItemContent::File { path } => item_icon(path).into_any_element(),
+                ItemContent::File { path } => item_icon(path, colors, is_dark).into_any_element(),
                 ItemContent::Text { .. } => gpui::svg()
                     .path("icons/file-text.svg")
                     .size_12()

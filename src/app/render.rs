@@ -1,20 +1,33 @@
 use gpui::{
     Context, InteractiveElement, IntoElement, MouseButton, ParentElement, Render, Styled, Window,
-    deferred, div, prelude::FluentBuilder, rgb, rgba,
+    deferred, div, prelude::FluentBuilder,
 };
 
 use crate::app::state::PeeHole;
 
+use crate::models::appearance::AppTheme;
+use crate::theme::PeeholeTheme;
 use crate::{
     app::state::Page,
     components::{
-        context_menu::context_menu, text_edit_modal::text_edit_modal, top_dragbar::drag_bar,
+        context_menu::context_menu, drag_bar::drag_bar, text_edit_modal::text_edit_modal,
     },
     views::{home::home_page, settings::settings_page},
 };
 
 impl Render for PeeHole {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let theme = PeeholeTheme::global(cx);
+        let colors = theme.colors;
+
+        let background_opacity = match theme.resolved_theme {
+            AppTheme::Light => 0.97,
+            AppTheme::Dark => 0.90,
+            AppTheme::Midnight => 0.94,
+            AppTheme::Oled => 1.0,
+            AppTheme::System => 0.94,
+        };
+
         if self.current_page == Page::Home {
             self.load_pending_previews(cx);
         }
@@ -27,8 +40,8 @@ impl Render for PeeHole {
             .flex()
             .flex_col()
             .relative()
-            .bg(rgba(0x17171780))
-            .text_color(rgb(0xe5e5e5))
+            .bg(colors.background.opacity(background_opacity))
+            .text_color(colors.foreground)
             .on_mouse_move(cx.listener(|this, event: &gpui::MouseMoveEvent, _, cx| {
                 if event.pressed_button == Some(MouseButton::Left) {
                     this.update_pending_drag(event.position, cx);
@@ -42,7 +55,7 @@ impl Render for PeeHole {
                     this.cancel_pending_drag();
                 }),
             )
-            .child(drag_bar(self.settings.is_pinned_top, cx))
+            .child(drag_bar(self.settings.is_pinned_top, self.current_page, cx))
             .when_some(self.editor.text(), |root, editor| {
                 root.child(deferred(text_edit_modal(&editor.input, cx)).with_priority(100))
             })
