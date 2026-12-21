@@ -1,4 +1,4 @@
-use gpui::{App, Window};
+use gpui::{App, Window, WindowHandle};
 
 use crate::{
     models::{context_menu::ContextMenuState, workspace::Workspace},
@@ -7,6 +7,7 @@ use crate::{
         settings::SettingsState,
     },
     storage::load_workspace,
+    views::quick_look::QuickLook,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -27,6 +28,10 @@ pub struct PeeHole {
     pub workspace: Workspace,
 
     pub context_menu: Option<ContextMenuState>,
+
+    pub quick_look: Option<WindowHandle<QuickLook>>,
+
+    pub native_event_task: Option<gpui::Task<()>>,
 }
 
 impl PeeHole {
@@ -42,7 +47,9 @@ impl PeeHole {
             workspace: workspace,
             current_page: Page::Home,
 
+            native_event_task: None,
             context_menu: None,
+            quick_look: None,
         }
     }
 }

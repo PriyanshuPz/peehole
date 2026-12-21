@@ -1,11 +1,13 @@
 mod data;
 mod ole;
 mod registration;
+mod request;
 mod source;
 mod target;
+pub use request::{DragRequest, WM_NATIVE_DRAG, execute_pending_drag, request_drag};
 
 pub use registration::DropRegistration;
-pub use source::{drag_files, drag_text};
+pub use source::{DragMode, drag_files, drag_text};
 
 use std::path::PathBuf;
 

@@ -1,62 +1,26 @@
-use std::{path::PathBuf, sync::mpsc, time::Duration};
+use std::path::PathBuf;
 
 use gpui::{Context, Pixels, Point, Window};
 use uuid::Uuid;
 
 use crate::{
-    app::state::PeeHole, models::item::ItemContent, platform::drag_n_drop::DropContent,
-    state::drag::DragState,
+    app::state::PeeHole,
+    models::item::ItemContent,
+    platform::{
+        drag_n_drop::{DragMode, DragRequest, DropContent, request_drag},
+        window::get_hwnd,
+    },
 };
 
 impl PeeHole {
-    pub fn init_drop_target(&mut self, window: &Window, cx: &mut Context<Self>) {
+    pub fn init_drop_target(&mut self, window: &Window) {
         if self.drag.is_registered() {
             return;
         }
 
-        let (sender, receiver) = mpsc::channel::<DropContent>();
-
-        let registered = self.drag.register(window, move |content| {
-            if let Err(err) = sender.send(content) {
-                eprintln!("Failed to deliver drop: {err}");
-            }
+        self.drag.register(window, |content| {
+            crate::platform::events::emit(crate::platform::events::NativeEvent::Drop(content));
         });
-
-        if !registered {
-            return;
-        }
-
-        let task = cx.spawn(async move |this, cx| {
-            loop {
-                loop {
-                    match receiver.try_recv() {
-                        Ok(content) => {
-                            let result = this.update(cx, |this, cx| {
-                                this.handle_drop(content, cx);
-                            });
-
-                            if result.is_err() {
-                                return;
-                            }
-                        }
-
-                        Err(mpsc::TryRecvError::Empty) => {
-                            break;
-                        }
-
-                        Err(mpsc::TryRecvError::Disconnected) => {
-                            return;
-                        }
-                    }
-                }
-
-                cx.background_executor()
-                    .timer(Duration::from_millis(50))
-                    .await;
-            }
-        });
-
-        self.drag.set_task(task);
     }
 
     fn get_drag_paths(&self, id: Uuid) -> Vec<PathBuf> {
@@ -79,7 +43,11 @@ impl PeeHole {
             .collect()
     }
 
-    fn start_native_drag(&self, id: Uuid, cx: &mut Context<Self>) {
+    pub(crate) fn start_native_drag(&self, id: Uuid, mode: DragMode, window: &Window) {
+        let Some(hwnd) = get_hwnd(window) else {
+            return;
+        };
+
         let Some(item) = self
             .workspace
             .active_session
@@ -90,7 +58,7 @@ impl PeeHole {
             return;
         };
 
-        match &item.content {
+        let request = match &item.content {
             ItemContent::File { .. } => {
                 let paths = self.get_drag_paths(id);
 
@@ -98,19 +66,13 @@ impl PeeHole {
                     return;
                 }
 
-                cx.defer(move |_| {
-                    DragState::drag_files(&paths);
-                });
+                DragRequest::Files(paths, mode)
             }
 
-            ItemContent::Text { text } => {
-                let text = text.clone();
+            ItemContent::Text { text } => DragRequest::Text(text.clone(), mode),
+        };
 
-                cx.defer(move |_| {
-                    DragState::drag_text(&text);
-                });
-            }
-        }
+        request_drag(hwnd, request);
     }
 
     pub fn begin_pending_drag(&mut self, id: Uuid, position: Point<Pixels>) {
@@ -126,7 +88,12 @@ impl PeeHole {
         self.drag.cancel();
     }
 
-    pub fn update_pending_drag(&mut self, position: Point<Pixels>, cx: &mut Context<Self>) {
+    pub fn update_pending_drag(
+        &mut self,
+        position: Point<Pixels>,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) {
         let Some(id) = self.drag.take_ready(position) else {
             return;
         };
@@ -139,7 +106,7 @@ impl PeeHole {
             self.select_item(id, false, false);
         }
 
-        self.start_native_drag(id, cx);
+        self.start_native_drag(id, DragMode::Mouse, window);
 
         cx.notify();
     }

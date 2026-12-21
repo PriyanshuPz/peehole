@@ -5,9 +5,9 @@ use gpui::{
 
 use crate::{
     animation::ease_out,
-    app::state::PeeHole,
+    app::{selection::visible_items, state::PeeHole},
     components::{item_icon_mapper::svg_icon, item_view::items_view, search_bar::search_bar},
-    models::{item::Item, workspace::Workspace},
+    models::workspace::Workspace,
     platform::drag_n_drop::DropContent,
     state::{
         editor::EditorState,
@@ -25,17 +25,9 @@ pub fn home_page(
     window: &mut Window,
     cx: &mut Context<PeeHole>,
 ) -> impl IntoElement + use<> {
-    let visible_items: Vec<&Item> = workspace
-        .active_session
-        .items
-        .iter()
-        .filter(|item| search.matches(item))
-        .collect();
-
+    let visible_items = visible_items(workspace, search);
     let visible_count = visible_items.len();
-
     let is_workspace_empty = workspace.active_session.items.is_empty();
-
     let is_search_empty = visible_items.is_empty() && !is_workspace_empty;
 
     div()
