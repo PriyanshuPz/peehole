@@ -2,9 +2,10 @@ use gpui::Window;
 
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
 
+use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Shell::{
-    DefSubclassProc, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NOTIFYICONDATAW,
-    RemoveWindowSubclass, SetWindowSubclass, Shell_NotifyIconW,
+    DefSubclassProc, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_MODIFY,
+    NOTIFYICONDATAW, RemoveWindowSubclass, SetWindowSubclass, Shell_NotifyIconW,
 };
 
 use windows::Win32::UI::WindowsAndMessaging::{
@@ -14,8 +15,12 @@ use windows::Win32::UI::WindowsAndMessaging::{
     WM_NCDESTROY, WM_NULL, WM_RBUTTONUP,
 };
 
+use windows::Win32::UI::WindowsAndMessaging::HICON;
 use windows::core::w;
+use windows_core::PCWSTR;
 
+use crate::platform::drag_n_drop::{WM_NATIVE_DRAG, execute_pending_drag};
+use crate::platform::events::{self, NativeEvent};
 use crate::platform::hotkey::{HOTKEY_ID, unregister_hotkey_hwnd};
 use crate::platform::window::{get_hwnd, toggle_visibility};
 
@@ -26,14 +31,28 @@ const WM_TRAY_ICON: u32 = WM_APP + 1;
 const MENU_OPEN: usize = 1001;
 const MENU_QUIT: usize = 1002;
 
+fn load_tray_icon() -> windows::core::Result<HICON> {
+    unsafe {
+        let module = GetModuleHandleW(None)?;
+
+        LoadIconW(Some(module.into()), PCWSTR(1usize as *const u16))
+            .or_else(|_| LoadIconW(None, IDI_APPLICATION))
+    }
+}
+
 pub fn init_tray(window: &Window) -> bool {
     let Some(hwnd) = get_hwnd(window) else {
+        eprintln!("[tray] Failed to obtain HWND");
         return false;
     };
 
     unsafe {
-        let Ok(icon) = LoadIconW(None, IDI_APPLICATION) else {
-            return false;
+        let icon = match load_tray_icon() {
+            Ok(icon) => icon,
+            Err(err) => {
+                eprintln!("[tray] Failed to load icon: {err}");
+                return false;
+            }
         };
 
         let mut data = NOTIFYICONDATAW {
@@ -51,14 +70,23 @@ pub fn init_tray(window: &Window) -> bool {
         data.szTip[..tooltip.len()].copy_from_slice(&tooltip);
 
         if !SetWindowSubclass(hwnd, Some(tray_proc), SUBCLASS_ID, 0).as_bool() {
+            eprintln!("[tray] Failed to subclass window");
             return false;
         }
+        if !Shell_NotifyIconW(NIM_MODIFY, &data).as_bool()
+            && !Shell_NotifyIconW(NIM_ADD, &data).as_bool()
+        {
+            eprintln!(
+                "[tray] Registration failed: hwnd={:?}, icon={:?}, id={}",
+                hwnd, icon, TRAY_ID
+            );
 
-        if !Shell_NotifyIconW(NIM_ADD, &data).as_bool() {
             let _ = RemoveWindowSubclass(hwnd, Some(tray_proc), SUBCLASS_ID);
 
             return false;
         }
+
+        println!("[tray] Successfully registered");
 
         true
     }
@@ -116,16 +144,29 @@ unsafe extern "system" fn tray_proc(
             //     let _ = RemoveWindowSubclass(hwnd, Some(tray_proc), SUBCLASS_ID);
             // }
             WM_HOTKEY if wparam.0 == HOTKEY_ID as usize => {
-                toggle_visibility(hwnd, true, true);
+                if toggle_visibility(hwnd, true, true) {
+                    events::emit(NativeEvent::HotkeyOpened);
+                } else {
+                    events::emit(NativeEvent::HotkeyHidden);
+                }
 
                 return LRESULT(0);
             }
+
             WM_NCDESTROY => {
                 unregister_hotkey_hwnd(hwnd);
 
                 remove_tray(hwnd);
 
+                events::shutdown();
+
                 let _ = RemoveWindowSubclass(hwnd, Some(tray_proc), SUBCLASS_ID);
+            }
+
+            WM_NATIVE_DRAG => {
+                execute_pending_drag();
+
+                return LRESULT(0);
             }
             _ => {}
         }

@@ -193,7 +193,6 @@ pub fn context_menu(
 
                     this.execute_context_menu_action(action, window, cx);
                 }))
-                // Leading icon
                 .child(
                     div()
                         .size(px(16.0))
@@ -203,9 +202,7 @@ pub fn context_menu(
                         .justify_center()
                         .child(svg_icon(entry.icon).size(px(14.0)).text_color(icon_color)),
                 )
-                // Action label
                 .child(div().flex_1().min_w_0().child(entry.label))
-                // Keyboard shortcut
                 .when(!entry.shortcut.is_empty(), |row| {
                     row.child(
                         div()
@@ -239,12 +236,12 @@ pub fn context_menu(
         .into_any_element()
     };
 
-    // Transparent dismissal overlay
     div()
         .id("context-menu-overlay")
         .absolute()
         .inset_0()
         .size_full()
+        .occlude()
         .on_mouse_down(
             MouseButton::Left,
             cx.listener(|this, _, _, cx| {

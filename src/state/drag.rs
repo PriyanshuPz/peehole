@@ -6,7 +6,7 @@ use uuid::Uuid;
 use crate::{
     models::drag::PendingDrag,
     platform::{
-        drag_n_drop::{DropContent, DropRegistration, drag_files, drag_text},
+        drag_n_drop::{DragMode, DropContent, DropRegistration},
         window::register_drop_target,
     },
 };
@@ -71,19 +71,15 @@ impl DragState {
         self.task = Some(task);
     }
 
-    pub fn drag_files(paths: &[PathBuf]) {
-        if paths.is_empty() {
-            return;
-        }
-
-        if let Err(err) = drag_files(paths) {
-            eprintln!("File drag failed: {err}");
+    pub fn drag_files(paths: &[PathBuf], mode: DragMode) {
+        if let Err(err) = crate::platform::drag_n_drop::drag_files(paths, mode) {
+            eprintln!("Failed to drag files: {err}");
         }
     }
 
-    pub fn drag_text(text: &str) {
-        if let Err(err) = drag_text(text) {
-            eprintln!("Text drag failed: {err}");
+    pub fn drag_text(text: &str, mode: DragMode) {
+        if let Err(err) = crate::platform::drag_n_drop::drag_text(text, mode) {
+            eprintln!("Failed to drag text: {err}");
         }
     }
 }

@@ -91,11 +91,11 @@ pub fn hide_window(window: &Window) {
     }
 }
 
-pub fn toggle_visibility(hwnd: HWND, spawn_near_cursor: bool, spawn_compact: bool) {
+pub fn toggle_visibility(hwnd: HWND, spawn_near_cursor: bool, spawn_compact: bool) -> bool {
     unsafe {
         if IsWindowVisible(hwnd).as_bool() && !IsIconic(hwnd).as_bool() {
             let _ = ShowWindow(hwnd, SW_HIDE);
-            return;
+            return false;
         }
 
         let style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
@@ -124,8 +124,11 @@ pub fn toggle_visibility(hwnd: HWND, spawn_near_cursor: bool, spawn_compact: boo
             0,
             SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
         );
+
+        true
     }
 }
+
 pub fn register_drop_target(
     window: &Window,
     on_drop: impl Fn(DropContent) + Send + Sync + 'static,

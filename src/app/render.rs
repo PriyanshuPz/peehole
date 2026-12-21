@@ -42,13 +42,27 @@ impl Render for PeeHole {
             .relative()
             .bg(colors.background.opacity(background_opacity))
             .text_color(colors.foreground)
-            .on_mouse_move(cx.listener(|this, event: &gpui::MouseMoveEvent, _, cx| {
-                if event.pressed_button == Some(MouseButton::Left) {
-                    this.update_pending_drag(event.position, cx);
-                } else {
-                    this.cancel_pending_drag();
+            .capture_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
+                if this.handle_workspace_keyboard(event, window, cx)
+                    || this.handle_quick_look_key(event, window, cx)
+                {
+                    cx.stop_propagation();
                 }
             }))
+            .on_mouse_move(
+                cx.listener(|this, event: &gpui::MouseMoveEvent, window, cx| {
+                    if this.context_menu.is_some() || this.editor.text().is_some() {
+                        this.cancel_pending_drag();
+                        return;
+                    }
+
+                    if event.pressed_button == Some(MouseButton::Left) {
+                        this.update_pending_drag(event.position, window, cx);
+                    } else {
+                        this.cancel_pending_drag();
+                    }
+                }),
+            )
             .on_mouse_up(
                 MouseButton::Left,
                 cx.listener(|this, _, _, _| {

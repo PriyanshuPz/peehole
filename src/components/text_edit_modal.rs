@@ -193,6 +193,7 @@ pub fn text_edit_modal(
     // Full-window overlay
     div()
         .id("text-edit-overlay")
+        .occlude()
         .absolute()
         .inset_0()
         .size_full()

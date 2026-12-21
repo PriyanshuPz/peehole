@@ -1,4 +1,3 @@
-
 use windows::UI::ViewManagement::{UIColorType, UISettings};
 
 pub const DEFAULT_ACCENT: u32 = 0x0078D4;
@@ -7,16 +6,11 @@ fn get_color(color_type: UIColorType) -> Option<u32> {
     let settings = UISettings::new().ok()?;
     let color = settings.GetColorValue(color_type).ok()?;
 
-    Some(
-        ((color.R as u32) << 16)
-            | ((color.G as u32) << 8)
-            | color.B as u32,
-    )
+    Some(((color.R as u32) << 16) | ((color.G as u32) << 8) | color.B as u32)
 }
 
 pub fn system_accent_color() -> u32 {
-    get_color(UIColorType::Accent)
-        .unwrap_or(DEFAULT_ACCENT)
+    get_color(UIColorType::Accent).unwrap_or(DEFAULT_ACCENT)
 }
 
 pub fn system_is_dark() -> bool {

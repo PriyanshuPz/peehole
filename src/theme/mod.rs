@@ -18,7 +18,7 @@ pub struct PeeholeTheme {
     pub colors: ThemeColors,
     pub appearance: AppearanceSettings,
     pub resolved_theme: AppTheme,
-    pub resolved_accent: u32,
+    pub _resolved_accent: u32,
     pub animations_enabled: bool,
 }
 
@@ -42,17 +42,17 @@ impl PeeholeTheme {
             theme => theme,
         };
 
-        let resolved_accent = match appearance.accent {
+        let _resolved_accent = match appearance.accent {
             AccentColor::System => system_accent_color(),
             AccentColor::Custom(color) => color & 0xffffff,
         };
 
         Self {
-            colors: resolve_colors(resolved_theme, resolved_accent),
+            colors: resolve_colors(resolved_theme, _resolved_accent),
 
             appearance: appearance.clone(),
             resolved_theme,
-            resolved_accent,
+            _resolved_accent,
 
             animations_enabled: appearance.animations && system_animations_enabled(),
         }

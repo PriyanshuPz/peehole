@@ -16,6 +16,7 @@ mod version;
 
 mod views {
     pub mod home;
+    pub mod quick_look;
     pub mod settings;
 }
 
@@ -54,8 +55,12 @@ fn main() {
                     if let Err(err) = handle.update(cx, |this, window, cx| {
                         this.settings.init_pin(window);
 
-                        this.init_drop_target(window, cx);
                         this.init_search(window, cx);
+                        this.init_native_events(window, cx);
+
+                        this.settings.tray_available = crate::platform::tray::init_tray(window);
+
+                        this.init_drop_target(window);
 
                         cx.notify();
                     }) {

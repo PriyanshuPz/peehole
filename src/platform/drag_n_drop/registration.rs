@@ -28,7 +28,6 @@ impl DropRegistration {
                 Err(error) => return Err(error),
             }
 
-            // Register Peehole's native drop target.
             RegisterDragDrop(hwnd, &target)?;
         }
 

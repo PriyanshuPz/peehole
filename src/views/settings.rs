@@ -6,6 +6,7 @@ use crate::{
         appearance::{AccentColor, AnimationSpeed, AppTheme},
         settings::Hotkey,
     },
+    platform::appearance::system_accent_color,
     state::settings::{SettingToggle, SettingsState},
     theme::{PeeholeTheme, colors::ThemeColors},
 };
@@ -246,7 +247,8 @@ fn accent_option(
     color: u32,
     cx: &mut Context<PeeHole>,
 ) -> impl IntoElement + use<> {
-    let colors = PeeholeTheme::global(cx).colors;
+    let theme = PeeholeTheme::global(cx);
+    let colors = theme.colors;
     let is_system = accent == AccentColor::System;
 
     // Choose a readable foreground for each swatch.
@@ -296,10 +298,11 @@ fn appearance_settings(
     state: &SettingsState,
     cx: &mut Context<PeeHole>,
 ) -> impl IntoElement + use<> {
-    let colors = PeeholeTheme::global(cx).colors;
+    let theme = PeeholeTheme::global(cx);
+    let colors = theme.colors;
     let appearance = &state.settings.appearance;
 
-    let system_accent = crate::platform::appearance::system_accent_color();
+    let system_accent = system_accent_color();
 
     section(
         "APPEARANCE",
@@ -384,7 +387,8 @@ fn animation_speed_option(
     selected: bool,
     cx: &mut Context<PeeHole>,
 ) -> impl IntoElement + use<> {
-    let colors = PeeholeTheme::global(cx).colors;
+    let theme = PeeholeTheme::global(cx);
+    let colors = theme.colors;
 
     let label = match speed {
         AnimationSpeed::Fast => "Fast",
