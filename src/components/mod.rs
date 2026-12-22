@@ -9,4 +9,7 @@ pub mod list_view;
 pub mod masonry_view;
 pub mod quick_look;
 pub mod search_bar;
+pub mod section;
+pub mod separator;
+pub mod settings;
 pub mod text_edit_modal;

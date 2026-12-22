@@ -11,7 +11,6 @@ pub struct Settings {
     pub hotkey_enabled: bool,
     pub hotkey: Hotkey,
     pub spawn_compact: bool,
-
     pub appearance: AppearanceSettings,
 }
 
@@ -43,8 +42,42 @@ impl Default for Settings {
             hotkey_enabled: true,
             hotkey: Hotkey::CtrlShiftSpace,
             spawn_compact: true,
-
             appearance: AppearanceSettings::default(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum UpdateChannel {
+    #[default]
+    Stable,
+    Preview,
+}
+
+impl UpdateChannel {
+    pub const ALL: [Self; 2] = [Self::Stable, Self::Preview];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Stable => "Stable",
+            Self::Preview => "Preview",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct UpdateSettings {
+    pub automatic_check: bool,
+    pub channel: UpdateChannel,
+}
+
+impl Default for UpdateSettings {
+    fn default() -> Self {
+        Self {
+            automatic_check: true,
+            channel: UpdateChannel::Stable,
         }
     }
 }

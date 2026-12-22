@@ -57,6 +57,7 @@ pub fn drag_bar(
                 this.current_page = match this.current_page {
                     Page::Home => Page::Settings,
                     Page::Settings => Page::Home,
+                    Page::About => Page::Settings,
                 };
 
                 cx.notify();

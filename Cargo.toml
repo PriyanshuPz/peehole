@@ -3,7 +3,7 @@ name = "peehole"
 version = "0.2.1"
 description = "A quick-access desktop shelf for files and text."
 authors = ["Priyanshu Verma"]
-repository = "https://github.com/P8labs/peehole"
+repository = "https://github.com/priyanshupz/peehole"
 homepage = "https://p8labs.in"
 edition = "2024"
 build = "build.rs"
@@ -43,6 +43,9 @@ gpui-component = "=0.13.0"
 rust-embed = { version = "8.14.0", features = ["debug-embed"] }
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp", "gif", "bmp"] }
 sha2 = "0.11.3"
+ureq = { version = "3", features = ["json"] }
+semver = "1"
+
 
 [profile.dev]
 debug = 0

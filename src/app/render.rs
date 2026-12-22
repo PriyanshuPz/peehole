@@ -7,6 +7,7 @@ use crate::app::state::PeeHole;
 
 use crate::models::appearance::AppTheme;
 use crate::theme::PeeholeTheme;
+use crate::views::about::about_page;
 use crate::{
     app::state::Page,
     components::{
@@ -43,6 +44,9 @@ impl Render for PeeHole {
             .bg(colors.background.opacity(background_opacity))
             .text_color(colors.foreground)
             .capture_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
+                if this.current_page != Page::Home {
+                    return;
+                }
                 if this.handle_workspace_keyboard(event, window, cx)
                     || this.handle_quick_look_key(event, window, cx)
                 {
@@ -97,7 +101,9 @@ impl Render for PeeHole {
                         )
                         .into_any_element(),
 
-                        Page::Settings => settings_page(&self.settings, cx).into_any_element(),
+                        Page::Settings => settings_page(&self.settings, &self.updates.status, cx)
+                            .into_any_element(),
+                        Page::About => about_page(&self.updates.status, cx).into_any_element(),
                     }),
             )
             .into_any_element()
