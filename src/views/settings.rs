@@ -159,8 +159,8 @@ pub fn settings_page(
         .pt_1()
         .pb_3()
         .gap(px(14.0))
-        .when(matches!(update_status, UpdateState::Available(_)), |el| {
-            el.child(update_banner(update_status, cx))
+        .when(update_status.available().is_some(), |element| {
+            element.child(update_banner(update_status, cx))
         })
         .child(appearance_settings(state, cx))
         .child(animation_settings(state, cx))

@@ -73,7 +73,12 @@ impl Render for PeeHole {
                     this.cancel_pending_drag();
                 }),
             )
-            .child(drag_bar(self.settings.is_pinned_top, self.current_page, cx))
+            .child(drag_bar(
+                self.settings.is_pinned_top,
+                self.current_page,
+                self.updates.status.available().is_some(),
+                cx,
+            ))
             .when_some(self.editor.text(), |root, editor| {
                 root.child(deferred(text_edit_modal(&editor.input, cx)).with_priority(100))
             })
@@ -103,7 +108,7 @@ impl Render for PeeHole {
 
                         Page::Settings => settings_page(&self.settings, &self.updates.status, cx)
                             .into_any_element(),
-                        Page::About => about_page(&self.updates.status, cx).into_any_element(),
+                        Page::About => about_page(&self.updates, cx).into_any_element(),
                     }),
             )
             .into_any_element()

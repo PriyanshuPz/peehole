@@ -64,6 +64,19 @@ there are still a few things i want to work on like better media previews, persi
 
 i don't want it to become another file manager with a ton of features. just a small utility that makes working with files a bit less annoying.
 
+
+## Documentation
+
+- [Installation](docs/INSTALLATION.md)
+- [Keyboard shortcuts](docs/SHORTCUTS.md)
+- [Troubleshooting](docs/TROUBLESHOOTING.md)
+- [Development](docs/DEVELOPMENT.md)
+- [Releasing](docs/RELEASING.md)
+- [Contributing](CONTRIBUTING.md)
+- [Support](SUPPORT.md)
+- [Security](SECURITY.md)
+- [Changelog](CHANGELOG.md)
+
 ## status
 
 still in early development. some things might break and there are probably bugs that i haven't noticed yet.
@@ -73,3 +86,9 @@ if you find something broken or have an idea, feel free to open an issue.
 for now i'm building it for windows only. the goal is to make something that i would actually use everyday, baaki dekhte hain.
 
 a little experiment by [PriyanshuPz](https://github.com/PriyanshuPz).
+
+
+
+## License
+
+See the repository's LICENSE file for the applicable terms.

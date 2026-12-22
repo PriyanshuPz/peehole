@@ -1,4 +1,4 @@
-use gpui::{Context, IntoElement, div, prelude::*, px};
+use gpui::{Context, FontWeight, IntoElement, div, prelude::*, px};
 
 use crate::{
     app::state::{Page, PeeHole},
@@ -10,8 +10,50 @@ use crate::{
 pub fn update_banner(status: &UpdateState, cx: &mut Context<PeeHole>) -> impl IntoElement + use<> {
     let colors = PeeholeTheme::global(cx).colors;
 
-    let UpdateState::Available(update) = status else {
-        return div().into_any_element();
+    let (icon, title, description, progress) = match status {
+        UpdateState::Available(update) => (
+            "arrow-up-circle",
+            "Update available",
+            format!("PeeHole v{} is now available.", update.version),
+            None,
+        ),
+
+        UpdateState::Downloading {
+            update,
+            downloaded,
+            total,
+        } => {
+            let progress = status.progress().unwrap_or(0.0);
+
+            (
+                "download",
+                "Downloading update",
+                format!(
+                    "v{} · {:.1} / {:.1} MB · {:.0}%",
+                    update.version,
+                    *downloaded as f64 / 1_048_576.0,
+                    *total as f64 / 1_048_576.0,
+                    progress * 100.0,
+                ),
+                Some(progress),
+            )
+        }
+
+        UpdateState::Verifying { update } => (
+            "shield-check",
+            "Verifying update",
+            format!("Checking PeeHole v{}", update.version),
+            Some(1.0),
+        ),
+
+        UpdateState::ReadyToInstall { update, .. } => (
+            "circle-check",
+            "Update downloaded",
+            format!("PeeHole v{} is ready to install.", update.version),
+            None,
+        ),
+
+        _ => return div().into_any_element(),
     };
 
     div()
@@ -19,7 +61,7 @@ pub fn update_banner(status: &UpdateState, cx: &mut Context<PeeHole>) -> impl In
         .w_full()
         .min_w_0()
         .flex()
-        .items_center()
+        .flex_col()
         .gap_3()
         .p_3()
         .rounded(px(10.0))
@@ -30,47 +72,67 @@ pub fn update_banner(status: &UpdateState, cx: &mut Context<PeeHole>) -> impl In
         .hover(move |style| style.bg(colors.accent.opacity(0.14)))
         .child(
             div()
-                .size(px(34.0))
-                .flex_shrink_0()
-                .rounded(px(8.0))
-                .bg(colors.accent.opacity(0.12))
+                .w_full()
                 .flex()
                 .items_center()
-                .justify_center()
-                .child(
-                    svg_icon("arrow-up-circle")
-                        .size(px(19.0))
-                        .text_color(colors.accent),
-                ),
-        )
-        .child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .flex()
-                .flex_col()
-                .gap_1()
+                .gap_3()
                 .child(
                     div()
-                        .text_sm()
-                        .font_weight(gpui::FontWeight::SEMIBOLD)
-                        .text_color(colors.foreground)
-                        .child("Update available"),
+                        .size(px(34.0))
+                        .flex_shrink_0()
+                        .rounded(px(8.0))
+                        .bg(colors.accent.opacity(0.12))
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .child(svg_icon(icon).size(px(19.0)).text_color(colors.accent)),
                 )
                 .child(
                     div()
-                        .text_xs()
-                        .whitespace_normal()
-                        .text_color(colors.foreground_muted)
-                        .child(format!("PeeHole v{} is now available.", update.version)),
+                        .flex_1()
+                        .min_w_0()
+                        .flex()
+                        .flex_col()
+                        .gap_1()
+                        .child(
+                            div()
+                                .text_sm()
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .text_color(colors.foreground)
+                                .child(title),
+                        )
+                        .child(
+                            div()
+                                .text_xs()
+                                .whitespace_normal()
+                                .text_color(colors.foreground_muted)
+                                .child(description),
+                        ),
+                )
+                .child(
+                    svg_icon("chevron-right")
+                        .size(px(16.0))
+                        .flex_shrink_0()
+                        .text_color(colors.foreground_muted),
                 ),
         )
-        .child(
-            svg_icon("chevron-right")
-                .size(px(16.0))
-                .flex_shrink_0()
-                .text_color(colors.foreground_muted),
-        )
+        .when_some(progress, |element, progress| {
+            element.child(
+                div()
+                    .w_full()
+                    .h(px(4.0))
+                    .rounded_full()
+                    .overflow_hidden()
+                    .bg(colors.accent.opacity(0.12))
+                    .child(
+                        div()
+                            .h_full()
+                            .w(gpui::relative(progress))
+                            .rounded_full()
+                            .bg(colors.accent),
+                    ),
+            )
+        })
         .on_click(cx.listener(|this, _, _, cx| {
             this.current_page = Page::About;
             cx.notify();

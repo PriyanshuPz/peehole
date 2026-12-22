@@ -12,10 +12,11 @@ use gpui::{
 pub fn drag_bar(
     is_pinned: bool,
     current_page: Page,
+    has_update: bool,
     cx: &mut Context<PeeHole>,
 ) -> impl IntoElement + use<> {
     let colors = PeeholeTheme::global(cx).colors;
-    let settings_active = current_page == Page::Settings;
+    let settings_active = matches!(current_page, Page::Settings | Page::About);
 
     div()
         .id("drag-bar")
@@ -53,6 +54,20 @@ pub fn drag_bar(
                 false,
                 colors,
             )
+            .relative()
+            .when(has_update, |button| {
+                button.child(
+                    div()
+                        .absolute()
+                        .top(px(1.0))
+                        .right(px(1.0))
+                        .size(px(8.0))
+                        .rounded_full()
+                        .border_1()
+                        .border_color(colors.background)
+                        .bg(colors.accent),
+                )
+            })
             .on_click(cx.listener(|this, _, _, cx| {
                 this.current_page = match this.current_page {
                     Page::Home => Page::Settings,

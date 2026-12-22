@@ -28,6 +28,7 @@ pub struct AvailableUpdate {
     pub release_url: String,
     pub installer: ReleaseAsset,
     pub checksums: Option<ReleaseAsset>,
+    pub signature: Option<ReleaseAsset>,
 }
 
 impl GitHubRelease {
@@ -52,6 +53,11 @@ impl GitHubRelease {
             .find(|asset| asset.name.eq_ignore_ascii_case("SHA256SUMS.txt"))
             .cloned();
 
+        let signature = self
+            .assets
+            .iter()
+            .find(|asset| asset.name.eq_ignore_ascii_case("SHA256SUMS.sig"))
+            .cloned();
         Some(AvailableUpdate {
             name: self.name.unwrap_or_else(|| format!("PeeHole v{version}")),
             version,
@@ -59,6 +65,7 @@ impl GitHubRelease {
             release_url: self.html_url,
             installer,
             checksums,
+            signature,
         })
     }
 }
