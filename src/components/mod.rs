@@ -13,3 +13,4 @@ pub mod section;
 pub mod separator;
 pub mod settings;
 pub mod text_edit_modal;
+pub mod toast;

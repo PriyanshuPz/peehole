@@ -1,6 +1,7 @@
 use gpui::{App, Window};
 
 use crate::{
+    error::{AppError, AppResult},
     models::{
         appearance::{AccentColor, AnimationSpeed, AppTheme},
         settings::{Hotkey, Settings, UpdateSettings},
@@ -10,7 +11,7 @@ use crate::{
         tray::init_tray,
         window::{is_window_pinned, set_window_pin, toggle_window_pin},
     },
-    storage::{load_settings, save_settings},
+    storage::save_settings,
     theme::PeeholeTheme,
 };
 
@@ -28,94 +29,110 @@ pub struct SettingsState {
     pub settings: Settings,
     pub hotkey_registered: bool,
     pub updates: UpdateSettings,
-    pub settings_error: Option<String>,
 }
 
 impl SettingsState {
-    pub fn new(window: &Window) -> Self {
-        let (settings, mut settings_error) = match load_settings() {
-            Ok(settings) => (settings, None),
-
-            Err(err) => (
-                Settings::default(),
-                Some(format!("Failed to load settings: {err}")),
-            ),
-        };
-
-        let tray_available = init_tray(window);
-
-        if !tray_available {
-            eprintln!("Failed to initialize system tray");
-        }
-
-        let hotkey_registered =
-            tray_available && settings.hotkey_enabled && register_hotkey(window, settings.hotkey);
-
-        if settings.hotkey_enabled && !hotkey_registered {
-            settings_error = Some("Failed to register global shortcut.".into());
-        }
-
-        let is_pinned_top = is_window_pinned(window).unwrap_or(false);
-
+    pub fn new(settings: Settings) -> Self {
         Self {
-            is_pinned_top,
-            tray_available,
+            is_pinned_top: false,
+            tray_available: false,
+            hotkey_registered: false,
             settings,
-            hotkey_registered,
-            settings_error,
             updates: UpdateSettings::default(),
         }
     }
 
-    pub fn init_pin(&mut self, window: &Window) {
-        if set_window_pin(window, self.settings.default_pin).is_none() {
-            self.settings_error = Some("Failed to initialize window pin.".into());
-        }
+    pub fn init_tray(&mut self, window: &Window) -> AppResult<()> {
+        self.tray_available = false;
 
-        self.sync_pin(window);
+        init_tray(window)?;
+
+        self.tray_available = true;
+
+        Ok(())
     }
 
-    pub fn sync_pin(&mut self, window: &Window) {
-        if let Some(pinned) = is_window_pinned(window) {
-            self.is_pinned_top = pinned;
+    pub fn init_hotkey(&mut self, window: &Window) -> AppResult<()> {
+        if !self.settings.hotkey_enabled || self.hotkey_registered {
+            return Ok(());
         }
+
+        if !self.tray_available {
+            return Err(AppError::TrayUnavailable);
+        }
+
+        register_hotkey(window, self.settings.hotkey)?;
+
+        self.hotkey_registered = true;
+
+        tracing::info!(
+            hotkey = ?self.settings.hotkey,
+            "Global shortcut initialized"
+        );
+
+        Ok(())
     }
 
-    pub fn toggle_pin(&mut self, window: &Window) {
-        self.settings_error = None;
+    pub fn init_pin(&mut self, window: &Window) -> AppResult<()> {
+        set_window_pin(window, self.settings.default_pin)?;
 
+        self.sync_pin(window)
+    }
+
+    pub fn sync_pin(&mut self, window: &Window) -> AppResult<()> {
+        self.is_pinned_top = is_window_pinned(window)?;
+
+        Ok(())
+    }
+
+    pub fn toggle_pin(&mut self, window: &Window) -> AppResult<()> {
         match toggle_window_pin(window) {
-            Some(pinned) => {
+            Ok(pinned) => {
                 self.is_pinned_top = pinned;
+
+                tracing::debug!(pinned, "Window pin state changed");
+
+                Ok(())
             }
 
-            None => {
-                self.sync_pin(window);
+            Err(error) => {
+                if let Err(sync_error) = self.sync_pin(window) {
+                    crate::error::report_error("window.pin.recover", &sync_error);
+                }
 
-                self.settings_error = Some("Failed to toggle window pin.".into());
+                Err(error)
             }
         }
     }
 
-    pub fn persist(&mut self) {
-        if let Err(err) = save_settings(&self.settings) {
-            self.settings_error = Some(format!("Failed to save settings: {err}"));
-        }
+    // Persistence
+
+    pub fn persist(&self) -> AppResult<()> {
+        save_settings(&self.settings)
     }
 
-    pub fn toggle(&mut self, setting: SettingToggle) {
-        self.settings_error = None;
+    // Window settings
 
+    pub fn toggle(&mut self, setting: SettingToggle) -> AppResult<()> {
         let value = match setting {
             SettingToggle::DefaultPin => &mut self.settings.default_pin,
+
             SettingToggle::CloseToQuit => &mut self.settings.close_to_quit,
+
             SettingToggle::SpawnNearCursor => &mut self.settings.spawn_near_cursor,
+
             SettingToggle::SpawnCompact => &mut self.settings.spawn_compact,
         };
 
         *value = !*value;
 
-        self.persist();
+        tracing::debug!(
+            setting = ?setting,
+            enabled = *value,
+            "Setting changed"
+        );
+
+        self.persist()
     }
 
     pub fn is_enabled(&self, setting: SettingToggle) -> bool {
@@ -127,37 +144,51 @@ impl SettingsState {
         }
     }
 
-    pub fn change_hotkey(&mut self, hotkey: Hotkey, window: &Window) {
+    pub fn change_hotkey(&mut self, hotkey: Hotkey, window: &Window) -> AppResult<()> {
         let previous = self.settings.hotkey;
 
         if previous == hotkey {
-            return;
+            return Ok(());
         }
-
-        self.settings_error = None;
 
         if self.settings.hotkey_enabled {
             if !self.tray_available {
-                self.settings_error = Some("System tray is unavailable.".into());
-
-                return;
+                return Err(AppError::TrayUnavailable);
             }
 
-            unregister_hotkey(window);
+            let was_registered = self.hotkey_registered;
 
-            if !register_hotkey(window, hotkey) {
-                self.hotkey_registered = register_hotkey(window, previous);
+            if was_registered {
+                unregister_hotkey(window)?;
 
-                self.settings_error = Some(
-                    if self.hotkey_registered {
-                        "Shortcut unavailable. Previous shortcut retained."
-                    } else {
-                        "Failed to restore the previous shortcut."
+                self.hotkey_registered = false;
+            }
+
+            if let Err(error) = register_hotkey(window, hotkey) {
+                if was_registered {
+                    match register_hotkey(window, previous) {
+                        Ok(()) => {
+                            self.hotkey_registered = true;
+
+                            tracing::info!(
+                                hotkey = ?previous,
+                                "Previous shortcut restored"
+                            );
+                        }
+
+                        Err(restore_error) => {
+                            self.hotkey_registered = false;
+
+                            crate::error::report_error("hotkey.register", &error);
+
+                            crate::error::report_error("hotkey.restore", &restore_error);
+
+                            return Err(AppError::HotkeyRestore);
+                        }
                     }
-                    .into(),
-                );
+                }
 
-                return;
+                return Err(error);
             }
 
             self.hotkey_registered = true;
@@ -165,72 +196,102 @@ impl SettingsState {
 
         self.settings.hotkey = hotkey;
 
-        self.persist();
+        tracing::info!(
+            previous = ?previous,
+            current = ?hotkey,
+            registered = self.hotkey_registered,
+            "Global shortcut changed"
+        );
+
+        self.persist()
     }
 
-    pub fn toggle_hotkey(&mut self, window: &Window) {
-        self.settings_error = None;
-
+    pub fn toggle_hotkey(&mut self, window: &Window) -> AppResult<()> {
         if self.settings.hotkey_enabled {
-            unregister_hotkey(window);
+            if self.hotkey_registered {
+                unregister_hotkey(window)?;
+            }
 
             self.hotkey_registered = false;
             self.settings.hotkey_enabled = false;
+
+            tracing::info!("Global shortcut disabled");
         } else {
             if !self.tray_available {
-                self.settings_error = Some("System tray is unavailable.".into());
-
-                return;
+                return Err(AppError::TrayUnavailable);
             }
 
-            if !register_hotkey(window, self.settings.hotkey) {
-                self.settings_error = Some("Shortcut is already in use or unavailable.".into());
-
-                return;
-            }
+            register_hotkey(window, self.settings.hotkey)?;
 
             self.hotkey_registered = true;
             self.settings.hotkey_enabled = true;
+
+            tracing::info!(
+                hotkey = ?self.settings.hotkey,
+                "Global shortcut enabled"
+            );
         }
 
-        self.persist();
+        self.persist()
     }
+    // Appearance settings
 
     pub fn apply_appearance(&self, window: Option<&mut Window>, cx: &mut App) {
         PeeholeTheme::apply(&self.settings.appearance, window, cx);
     }
 
-    pub fn set_theme(&mut self, theme: AppTheme, window: &mut Window, cx: &mut App) {
+    pub fn set_theme(
+        &mut self,
+        theme: AppTheme,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> AppResult<()> {
         if self.settings.appearance.theme == theme {
-            return;
+            return Ok(());
         }
 
-        self.settings_error = None;
         self.settings.appearance.theme = theme;
 
         self.apply_appearance(Some(window), cx);
-        self.persist();
+
+        tracing::debug!(
+            theme = ?theme,
+            "Application theme changed"
+        );
+
+        self.persist()
     }
 
-    pub fn set_accent(&mut self, accent: AccentColor, window: &mut Window, cx: &mut App) {
+    pub fn set_accent(
+        &mut self,
+        accent: AccentColor,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> AppResult<()> {
         if self.settings.appearance.accent == accent {
-            return;
+            return Ok(());
         }
 
-        self.settings_error = None;
         self.settings.appearance.accent = accent;
 
         self.apply_appearance(Some(window), cx);
-        self.persist();
+
+        tracing::debug!("Application accent changed");
+
+        self.persist()
     }
 
-    pub fn toggle_animations(&mut self, window: &mut Window, cx: &mut App) {
-        self.settings_error = None;
-
+    pub fn toggle_animations(&mut self, window: &mut Window, cx: &mut App) -> AppResult<()> {
         self.settings.appearance.animations = !self.settings.appearance.animations;
 
         self.apply_appearance(Some(window), cx);
-        self.persist();
+
+        tracing::debug!(
+            enabled = self.settings.appearance.animations,
+            "Animation setting changed"
+        );
+
+        self.persist()
     }
 
     pub fn set_animation_speed(
@@ -238,15 +299,20 @@ impl SettingsState {
         speed: AnimationSpeed,
         window: &mut Window,
         cx: &mut App,
-    ) {
+    ) -> AppResult<()> {
         if self.settings.appearance.animation_speed == speed {
-            return;
+            return Ok(());
         }
 
-        self.settings_error = None;
         self.settings.appearance.animation_speed = speed;
 
         self.apply_appearance(Some(window), cx);
-        self.persist();
+
+        tracing::debug!(
+            speed = ?speed,
+            "Animation speed changed"
+        );
+
+        self.persist()
     }
 }

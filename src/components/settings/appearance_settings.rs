@@ -73,7 +73,7 @@ fn accent_option(
             )
         })
         .on_click(cx.listener(move |this, _, window, cx| {
-            this.settings.set_accent(accent, window, cx);
+            this.set_accent(accent, window, cx);
             cx.notify();
         }))
 }
@@ -160,7 +160,7 @@ fn theme_option(
                 .child(theme.label()),
         )
         .on_click(cx.listener(move |this, _, window, cx| {
-            this.settings.set_theme(theme, window, cx);
+            this.set_theme(theme, window, cx);
             cx.notify();
         }))
 }

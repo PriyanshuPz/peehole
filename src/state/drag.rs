@@ -4,6 +4,7 @@ use gpui::{Pixels, Point, Task, Window};
 use uuid::Uuid;
 
 use crate::{
+    error::AppResult,
     models::drag::PendingDrag,
     platform::{
         drag_n_drop::{DragMode, DropContent, DropRegistration},
@@ -49,37 +50,24 @@ impl DragState {
         &mut self,
         window: &Window,
         on_drop: impl Fn(DropContent) + Send + Sync + 'static,
-    ) -> bool {
+    ) -> AppResult<()> {
         if self.is_registered() {
-            return false;
+            return Ok(());
         }
 
-        match register_drop_target(window, on_drop) {
-            Ok(registration) => {
-                self.registration = Some(registration);
-                true
-            }
+        self.registration = Some(register_drop_target(window, on_drop)?);
 
-            Err(err) => {
-                eprintln!("Failed to register drop target: {err}");
-                false
-            }
-        }
+        Ok(())
     }
 
     pub fn set_task(&mut self, task: Task<()>) {
         self.task = Some(task);
     }
-
-    pub fn drag_files(paths: &[PathBuf], mode: DragMode) {
-        if let Err(err) = crate::platform::drag_n_drop::drag_files(paths, mode) {
-            eprintln!("Failed to drag files: {err}");
-        }
+    pub fn drag_files(paths: &[PathBuf], mode: DragMode) -> AppResult<()> {
+        crate::platform::drag_n_drop::drag_files(paths, mode)
     }
 
-    pub fn drag_text(text: &str, mode: DragMode) {
-        if let Err(err) = crate::platform::drag_n_drop::drag_text(text, mode) {
-            eprintln!("Failed to drag text: {err}");
-        }
+    pub fn drag_text(text: &str, mode: DragMode) -> AppResult<()> {
+        crate::platform::drag_n_drop::drag_text(text, mode)
     }
 }

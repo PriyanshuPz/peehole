@@ -56,7 +56,7 @@ impl PeeHole {
 
                 self.selection.focus.focus(window, cx);
 
-                self.start_native_drag(id, DragMode::Keyboard, window);
+                self.start_native_drag(id, DragMode::Keyboard, window, cx);
 
                 cx.notify();
 

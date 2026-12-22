@@ -110,7 +110,7 @@ impl PeeHole {
         item.label = None;
 
         self.editor.clear();
-        self.persist();
+        let _ = self.persist_workspace();
 
         Ok(())
     }
@@ -194,7 +194,16 @@ impl PeeHole {
         self.editor.clear();
 
         if changed {
-            self.persist();
+            if let Err(error) = self.persist_workspace() {
+                self.handle_error_with_title(
+                    "workspace.save",
+                    "Failed to save workspace",
+                    &error,
+                    cx,
+                );
+
+                return;
+            }
         }
 
         self.selection.focus.focus(window, cx);
