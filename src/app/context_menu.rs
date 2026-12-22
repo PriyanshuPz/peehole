@@ -112,7 +112,7 @@ impl PeeHole {
             }
 
             ContextMenuAction::Remove => {
-                self.delete_selected();
+                self.delete_selected(cx);
             }
 
             ContextMenuAction::CopyText => {
@@ -151,7 +151,7 @@ impl PeeHole {
 
             ContextMenuAction::OpenLocation => {
                 if let Some(id) = item_id {
-                    self.open_file_location(id);
+                    self.open_file_location(id, cx);
                 }
             }
 

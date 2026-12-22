@@ -5,7 +5,7 @@ use crate::{
 };
 
 use gpui::{
-    Context, Div, InteractiveElement, IntoElement, ParentElement, Stateful,
+    Context, Div, InteractiveElement, IntoElement, MouseButton, ParentElement, Stateful,
     StatefulInteractiveElement, Styled, div, prelude::FluentBuilder, px, svg,
 };
 
@@ -16,7 +16,10 @@ pub fn drag_bar(
     cx: &mut Context<PeeHole>,
 ) -> impl IntoElement + use<> {
     let colors = PeeholeTheme::global(cx).colors;
-    let settings_active = matches!(current_page, Page::Settings | Page::About);
+    let settings_active = matches!(
+        current_page,
+        Page::Settings | Page::About | Page::Diagnostics
+    );
 
     div()
         .id("drag-bar")
@@ -35,9 +38,19 @@ pub fn drag_bar(
                 .flex()
                 .items_center()
                 .justify_center()
-                .on_mouse_down(gpui::MouseButton::Left, |_, window, _| {
-                    start_window_drag(window);
-                })
+                .on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(|this, _, window, cx| {
+                        if let Err(error) = start_window_drag(window) {
+                            this.handle_error_with_title(
+                                "window.drag",
+                                "Failed to move window",
+                                &error,
+                                cx,
+                            );
+                        }
+                    }),
+                )
                 .child(
                     div()
                         .w(px(36.0))
@@ -73,6 +86,7 @@ pub fn drag_bar(
                     Page::Home => Page::Settings,
                     Page::Settings => Page::Home,
                     Page::About => Page::Settings,
+                    Page::Diagnostics => Page::Settings,
                 };
 
                 cx.notify();
@@ -91,7 +105,7 @@ pub fn drag_bar(
                 colors,
             )
             .on_click(cx.listener(|this, _, window, cx| {
-                this.settings.toggle_pin(window);
+                this.toggle_pin(window, cx);
 
                 cx.notify();
             })),
@@ -99,11 +113,19 @@ pub fn drag_bar(
         // Close
         .child(
             window_button("min-button", "icons/x.svg", false, true, colors).on_click(cx.listener(
-                |this, _, window, _| {
+                |this, _, window, cx| {
                     if this.settings.settings.close_to_quit || !this.settings.tray_available {
-                        window.remove_window();
-                    } else {
-                        hide_window(window);
+                        cx.quit();
+                        return;
+                    }
+
+                    if let Err(error) = hide_window(window) {
+                        this.handle_error_with_title(
+                            "window.hide",
+                            "Failed to hide window",
+                            &error,
+                            cx,
+                        );
                     }
                 },
             )),

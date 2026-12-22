@@ -1,7 +1,7 @@
 use gpui::Window;
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
-use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
+use windows::Win32::Foundation::{GetLastError, HWND, LPARAM, SetLastError, WIN32_ERROR, WPARAM};
 
 use windows::Win32::UI::Input::KeyboardAndMouse::ReleaseCapture;
 
@@ -11,30 +11,31 @@ use windows::Win32::UI::WindowsAndMessaging::{
     ShowWindow, WM_NCLBUTTONDOWN, WS_EX_TOPMOST,
 };
 
-use crate::platform::positioning::{move_window_to_cursor, resize_window_compact};
-use crate::platform::tray::restore_window;
+use crate::{
+    error::{AppError, AppResult},
+    platform::{
+        drag_n_drop::{DropContent, DropRegistration},
+        positioning::{move_window_to_cursor, resize_window_compact},
+        tray::restore_window,
+    },
+};
 
-use crate::platform::drag_n_drop::{DropContent, DropRegistration};
-
-use windows::Win32::Foundation::E_HANDLE;
-use windows_core::{Error, Result};
-
-pub fn get_hwnd(window: &Window) -> Option<HWND> {
-    let handle = HasWindowHandle::window_handle(window).ok()?;
+pub fn get_hwnd(window: &Window) -> AppResult<HWND> {
+    let handle =
+        HasWindowHandle::window_handle(window).map_err(|_| AppError::WindowHandleUnavailable)?;
 
     let RawWindowHandle::Win32(win32) = handle.as_raw() else {
-        return None;
+        return Err(AppError::UnsupportedWindowHandle);
     };
 
-    Some(HWND(win32.hwnd.get() as *mut core::ffi::c_void))
+    Ok(HWND(win32.hwnd.get() as *mut core::ffi::c_void))
 }
 
-pub fn start_window_drag(window: &Window) {
-    let Some(hwnd) = get_hwnd(window) else {
-        return;
-    };
+pub fn start_window_drag(window: &Window) -> AppResult<()> {
+    let hwnd = get_hwnd(window)?;
 
     unsafe {
+        // There may not be an active mouse capture.
         let _ = ReleaseCapture();
 
         let _ = SendMessageW(
@@ -44,21 +45,42 @@ pub fn start_window_drag(window: &Window) {
             Some(LPARAM(0)),
         );
     }
+
+    Ok(())
 }
 
-pub fn is_window_pinned(window: &Window) -> Option<bool> {
-    let hwnd = get_hwnd(window)?;
-
+fn get_extended_style(hwnd: HWND) -> AppResult<u32> {
     unsafe {
+        SetLastError(WIN32_ERROR(0));
+
         let style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
 
-        Some((style as u32 & WS_EX_TOPMOST.0) != 0)
+        if style == 0 {
+            let error = GetLastError();
+
+            if error.0 != 0 {
+                return Err(windows::core::Error::from_hresult(
+                    windows::core::HRESULT::from_thread(),
+                )
+                .into());
+            }
+        }
+
+        Ok(style as u32)
     }
 }
 
-pub fn set_window_pin(window: &Window, pinned: bool) -> Option<()> {
-    let hwnd = get_hwnd(window)?;
+fn is_hwnd_pinned(hwnd: HWND) -> AppResult<bool> {
+    let style = get_extended_style(hwnd)?;
 
+    Ok((style & WS_EX_TOPMOST.0) != 0)
+}
+
+pub fn is_window_pinned(window: &Window) -> AppResult<bool> {
+    is_hwnd_pinned(get_hwnd(window)?)
+}
+
+fn set_hwnd_pin(hwnd: HWND, pinned: bool) -> AppResult<()> {
     unsafe {
         SetWindowPos(
             hwnd,
@@ -68,72 +90,89 @@ pub fn set_window_pin(window: &Window, pinned: bool) -> Option<()> {
             0,
             0,
             SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
-        )
-        .ok()?;
+        )?;
     }
 
-    Some(())
+    Ok(())
 }
 
-pub fn toggle_window_pin(window: &Window) -> Option<bool> {
-    let pinned = !is_window_pinned(window)?;
-
-    set_window_pin(window, pinned)?;
-
-    is_window_pinned(window)
+pub fn set_window_pin(window: &Window, pinned: bool) -> AppResult<()> {
+    set_hwnd_pin(get_hwnd(window)?, pinned)
 }
 
-pub fn hide_window(window: &Window) {
-    if let Some(hwnd) = get_hwnd(window) {
-        unsafe {
-            let _ = ShowWindow(hwnd, SW_HIDE);
-        }
+pub fn toggle_window_pin(window: &Window) -> AppResult<bool> {
+    let hwnd = get_hwnd(window)?;
+
+    let pinned = !is_hwnd_pinned(hwnd)?;
+
+    set_hwnd_pin(hwnd, pinned)?;
+
+    is_hwnd_pinned(hwnd)
+}
+
+pub fn hide_window(window: &Window) -> AppResult<()> {
+    let hwnd = get_hwnd(window)?;
+
+    unsafe {
+        let _ = ShowWindow(hwnd, SW_HIDE);
     }
+
+    tracing::debug!("Window hidden");
+
+    Ok(())
 }
 
-pub fn toggle_visibility(hwnd: HWND, spawn_near_cursor: bool, spawn_compact: bool) -> bool {
+pub fn toggle_visibility(
+    hwnd: HWND,
+    spawn_near_cursor: bool,
+    spawn_compact: bool,
+) -> AppResult<bool> {
     unsafe {
         if IsWindowVisible(hwnd).as_bool() && !IsIconic(hwnd).as_bool() {
             let _ = ShowWindow(hwnd, SW_HIDE);
-            return false;
+
+            tracing::debug!("Window hidden");
+
+            return Ok(false);
         }
-
-        let style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
-        let pinned = (style as u32 & WS_EX_TOPMOST.0) != 0;
-
-        if spawn_compact {
-            if let Err(err) = resize_window_compact(hwnd) {
-                eprintln!("Failed to resize window: {err}");
-            }
-        }
-
-        if spawn_near_cursor {
-            if let Err(err) = move_window_to_cursor(hwnd) {
-                eprintln!("Failed to position window: {err}");
-            }
-        }
-
-        restore_window(hwnd);
-
-        let _ = SetWindowPos(
-            hwnd,
-            Some(if pinned { HWND_TOPMOST } else { HWND_NOTOPMOST }),
-            0,
-            0,
-            0,
-            0,
-            SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
-        );
-
-        true
     }
+
+    let pinned = is_hwnd_pinned(hwnd)?;
+
+    if spawn_compact {
+        if let Err(error) = resize_window_compact(hwnd) {
+            tracing::warn!(
+                operation = "window.resize.compact",
+                error = %error,
+                "Failed to resize window"
+            );
+        }
+    }
+
+    if spawn_near_cursor {
+        if let Err(error) = move_window_to_cursor(hwnd) {
+            tracing::warn!(
+                operation = "window.position.cursor",
+                error = %error,
+                "Failed to position window"
+            );
+        }
+    }
+
+    restore_window(hwnd);
+
+    set_hwnd_pin(hwnd, pinned)?;
+
+    tracing::debug!(pinned, spawn_near_cursor, spawn_compact, "Window restored");
+
+    Ok(true)
 }
 
 pub fn register_drop_target(
     window: &Window,
     on_drop: impl Fn(DropContent) + Send + Sync + 'static,
-) -> Result<DropRegistration> {
-    let hwnd = get_hwnd(window).ok_or_else(|| Error::from_hresult(E_HANDLE))?;
+) -> AppResult<DropRegistration> {
+    let hwnd = get_hwnd(window)?;
 
-    DropRegistration::new(hwnd, on_drop)
+    Ok(DropRegistration::new(hwnd, on_drop)?)
 }

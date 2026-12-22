@@ -14,12 +14,13 @@ use windows::Win32::{
     },
 };
 
-use windows_core::{BOOL, HRESULT, Result, implement};
+use windows_core::{BOOL, HRESULT, implement};
 
 use super::{
     data::{create_file_data_object, create_text_data_object},
     ole::OleGuard,
 };
+use crate::error::{AppError, AppResult};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DragMode {
@@ -75,36 +76,68 @@ impl IDropSource_Impl for NativeDropSource_Impl {
     }
 }
 
-fn start_drag(data: &IDataObject, mode: DragMode) -> Result<()> {
+fn start_drag(data: &IDataObject, mode: DragMode) -> AppResult<()> {
     let source: IDropSource = NativeDropSource::new(mode).into();
 
     let mut effect = DROPEFFECT_NONE;
 
-    unsafe {
-        DoDragDrop(data, &source, DROPEFFECT_COPY, &mut effect).ok()?;
-    }
+    let result = unsafe { DoDragDrop(data, &source, DROPEFFECT_COPY, &mut effect) };
 
-    Ok(())
+    match result {
+        DRAGDROP_S_CANCEL => Err(AppError::Cancelled),
+
+        DRAGDROP_S_DROP if effect == DROPEFFECT_NONE => Err(AppError::Cancelled),
+
+        DRAGDROP_S_DROP => {
+            tracing::debug!(
+                mode = ?mode,
+                effect = effect.0,
+                "Native drop completed"
+            );
+
+            Ok(())
+        }
+
+        result => {
+            result.ok()?;
+
+            tracing::warn!(hresult = result.0, "Unexpected OLE drag result");
+
+            Err(AppError::UnexpectedDragResult)
+        }
+    }
 }
 
-pub fn drag_text(text: &str, mode: DragMode) -> Result<()> {
+pub fn drag_text(text: &str, mode: DragMode) -> AppResult<()> {
     if text.is_empty() {
-        return Ok(());
+        return Err(AppError::Cancelled);
     }
 
     let _ole = OleGuard::new()?;
     let data = create_text_data_object(text)?;
 
+    tracing::debug!(
+        text_length = text.len(),
+        mode = ?mode,
+        "Starting native text drag"
+    );
+
     start_drag(&data, mode)
 }
 
-pub fn drag_files(paths: &[PathBuf], mode: DragMode) -> Result<()> {
-    let Some(path) = paths.first() else {
-        return Ok(());
-    };
+pub fn drag_files(paths: &[PathBuf], mode: DragMode) -> AppResult<()> {
+    if paths.is_empty() {
+        return Err(AppError::NoDraggableFiles);
+    }
 
     let _ole = OleGuard::new()?;
-    let data = create_file_data_object(path)?;
+    let data = create_file_data_object(paths)?;
+
+    tracing::debug!(
+        file_count = paths.len(),
+        mode = ?mode,
+        "Starting native file drag"
+    );
 
     start_drag(&data, mode)
 }

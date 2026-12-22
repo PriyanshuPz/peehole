@@ -1,129 +1,180 @@
-use crate::app::state::PeeHole;
+use std::{fs, path::PathBuf, process::Command};
+
 use gpui::Context;
-use std::{fs, path::PathBuf};
 use uuid::Uuid;
 
 use crate::{
+    app::state::PeeHole,
+    error::{AppError, AppResult},
     models::item::{Item, ItemContent, ItemPreview},
     platform::thumbnails::load_thumbnail,
     storage::save_workspace,
 };
 
 impl PeeHole {
-    pub(super) fn add_files(&mut self, paths: Vec<PathBuf>) {
+    pub(super) fn add_files(&mut self, paths: Vec<PathBuf>, cx: &mut Context<Self>) {
         let items = &mut self.workspace.active_session.items;
-        let mut changed = false;
+        let mut added = 0;
 
         for path in paths {
             let exists = items.iter().any(|item| item.path() == Some(&path));
 
             if !exists {
                 items.push(Item::new_file(path));
-                changed = true;
+                added += 1;
             }
         }
 
-        if changed {
-            self.persist();
+        if added == 0 {
+            return;
         }
+
+        tracing::debug!(file_count = added, "Files added to workspace");
+        if let Err(error) = self.persist_workspace() {
+            self.handle_error_with_title("workspace.save", "Failed to save workspace", &error, cx);
+
+            return;
+        }
+        cx.notify();
     }
 
-    pub(super) fn add_text(&mut self, text: String) {
+    pub(super) fn add_text(&mut self, text: String, cx: &mut Context<Self>) {
         if text.trim().is_empty() {
             return;
         }
+
+        let text_length = text.len();
 
         self.workspace
             .active_session
             .items
             .push(Item::new_text(text));
 
-        self.persist();
+        tracing::debug!(text_length, "Text added to workspace");
+
+        if let Err(error) = self.persist_workspace() {
+            self.handle_error_with_title("workspace.save", "Failed to save workspace", &error, cx);
+
+            return;
+        }
+        cx.notify();
     }
 
-    pub fn delete_selected(&mut self) {
+    pub fn delete_selected(&mut self, cx: &mut Context<Self>) {
         if self.selection.is_empty() {
             return;
         }
 
         self.drag.cancel();
 
-        // Close the editor if its item is being removed.
         if let Some(id) = self.editor.item_id() {
             if self.selection.contains(&id) {
                 self.editor.clear();
             }
         }
 
-        self.workspace
-            .active_session
-            .items
-            .retain(|item| !self.selection.contains(&item.id));
+        let items = &mut self.workspace.active_session.items;
+        let previous_count = items.len();
+
+        items.retain(|item| !self.selection.contains(&item.id));
+
+        let removed = previous_count - items.len();
 
         self.selection.clear();
 
-        self.persist();
+        if removed > 0 {
+            tracing::debug!(item_count = removed, "Items removed from workspace");
+
+            if let Err(error) = self.persist_workspace() {
+                self.handle_error_with_title(
+                    "workspace.save",
+                    "Failed to save workspace",
+                    &error,
+                    cx,
+                );
+
+                return;
+            }
+        }
+
+        cx.notify();
     }
 
-    pub fn open_file_location(&self, id: Uuid) {
-        let Some(item) = self
-            .workspace
+    fn find_item(&self, id: Uuid) -> AppResult<&Item> {
+        self.workspace
             .active_session
             .items
             .iter()
             .find(|item| item.id == id)
-        else {
-            return;
-        };
+            .ok_or(AppError::NotFound)
+    }
+
+    fn try_open_file_location(&self, id: Uuid) -> AppResult<()> {
+        let item = self.find_item(id)?;
 
         let ItemContent::File { path } = &item.content else {
-            return;
+            return Err(AppError::NotFileItem);
         };
 
-        if !path.exists() {
-            return;
+        if !path.try_exists()? {
+            return Err(AppError::FileMissing);
         }
 
-        if let Err(err) = std::process::Command::new("explorer.exe")
+        Command::new("explorer.exe")
             .arg("/select,")
             .arg(path)
-            .spawn()
-        {
-            eprintln!("Failed to open file location: {err}");
+            .spawn()?;
+
+        tracing::debug!(
+            item_id = %id,
+            "File location requested"
+        );
+
+        Ok(())
+    }
+
+    pub fn open_file_location(&mut self, id: Uuid, cx: &mut Context<Self>) {
+        if let Err(error) = self.try_open_file_location(id) {
+            self.handle_error_with_title(
+                "workspace.open_location",
+                "Failed to open file location",
+                &error,
+                cx,
+            );
         }
     }
 
-    pub fn open_item(&self, id: Uuid, _cx: &mut Context<Self>) {
-        let Some(item) = self
-            .workspace
-            .active_session
-            .items
-            .iter()
-            .find(|item| item.id == id)
-        else {
-            return;
-        };
+    fn try_open_item(&self, id: Uuid) -> AppResult<()> {
+        let item = self.find_item(id)?;
 
         match &item.content {
             ItemContent::File { path } => {
-                if let Err(err) = open::that_detached(path) {
-                    eprintln!("Failed to open item: {err}");
+                if !path.try_exists()? {
+                    return Err(AppError::FileMissing);
                 }
+
+                open::that_detached(path)?;
             }
 
             ItemContent::Text { text } => {
                 let path = std::env::temp_dir().join(format!("peehole-{id}.txt"));
-                match fs::write(&path, &text) {
-                    Ok(_) => {
-                        if let Err(err) = open::that_detached(path) {
-                            eprintln!("Failed to open item: {err}");
-                        }
-                    }
-                    Err(err) => {
-                        eprintln!("Failed to write text: {err}");
-                    }
-                }
+
+                fs::write(&path, text)?;
+                open::that_detached(&path)?;
             }
+        }
+
+        tracing::debug!(
+            item_id = %id,
+            "Item open requested"
+        );
+
+        Ok(())
+    }
+
+    pub fn open_item(&mut self, id: Uuid, cx: &mut Context<Self>) {
+        if let Err(error) = self.try_open_item(id) {
+            self.handle_error_with_title("workspace.open_item", "Failed to open item", &error, cx);
         }
     }
 
@@ -145,6 +196,10 @@ impl PeeHole {
             pending.push((item.id, path));
         }
 
+        if !pending.is_empty() {
+            tracing::trace!(item_count = pending.len(), "Loading pending thumbnails");
+        }
+
         for (id, path) in pending {
             cx.spawn(async move |this, cx| {
                 let thumbnail_path = path.clone();
@@ -154,7 +209,7 @@ impl PeeHole {
                     .spawn(async move { load_thumbnail(&thumbnail_path, 256) })
                     .await;
 
-                let _ = this.update(cx, |this, cx| {
+                let result = this.update(cx, |this, cx| {
                     let Some(item) = this
                         .workspace
                         .active_session
@@ -165,7 +220,7 @@ impl PeeHole {
                         return;
                     };
 
-                    // Ignore results for files that were renamed.
+                    // Ignore stale results after a rename.
                     if item.path() != Some(&path) {
                         return;
                     }
@@ -175,20 +230,53 @@ impl PeeHole {
                     }
 
                     item.preview = match thumbnail {
-                        Some(image) => ItemPreview::Thumbnail(image),
-                        None => ItemPreview::Icon,
+                        Some(image) => {
+                            tracing::trace!(
+                                item_id = %id,
+                                "Thumbnail loaded"
+                            );
+
+                            ItemPreview::Thumbnail(image)
+                        }
+
+                        None => {
+                            tracing::trace!(
+                                item_id = %id,
+                                "Using fallback item icon"
+                            );
+
+                            ItemPreview::Icon
+                        }
                     };
 
                     cx.notify();
                 });
+
+                if result.is_err() {
+                    tracing::trace!(
+                        item_id = %id,
+                        "Thumbnail result discarded"
+                    );
+                }
             })
             .detach();
         }
     }
 
-    pub(super) fn persist(&self) {
-        if let Err(err) = save_workspace(&self.workspace) {
-            eprintln!("Failed to save workspace: {err}");
-        }
+    pub fn persist_workspace(&self) -> AppResult<()> {
+        save_workspace(&self.workspace)?;
+
+        tracing::debug!(
+            item_count = self.workspace.active_session.items.len(),
+            "Workspace saved"
+        );
+
+        Ok(())
     }
+
+    // pub(super) fn persist_workspace_or_notify(&mut self, cx: &mut Context<Self>) {
+    //     if let Err(error) = self.persist_workspace() {
+    //         self.handle_error_with_title("workspace.save", "Failed to save workspace", &error, cx);
+    //     }
+    // }
 }

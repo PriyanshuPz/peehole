@@ -1,4 +1,5 @@
 pub mod appearance;
+pub mod dialog;
 pub mod drag_n_drop;
 pub mod events;
 pub mod hotkey;

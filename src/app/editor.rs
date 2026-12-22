@@ -110,7 +110,7 @@ impl PeeHole {
         item.label = None;
 
         self.editor.clear();
-        self.persist();
+        self.persist_workspace();
 
         Ok(())
     }
@@ -194,7 +194,7 @@ impl PeeHole {
         self.editor.clear();
 
         if changed {
-            self.persist();
+            self.persist_workspace();
         }
 
         self.selection.focus.focus(window, cx);

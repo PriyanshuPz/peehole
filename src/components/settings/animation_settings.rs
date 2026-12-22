@@ -48,7 +48,7 @@ fn animation_speed_option(
         .hover(move |style| style.bg(colors.surface_hover))
         .child(label)
         .on_click(cx.listener(move |this, _, window, cx| {
-            this.settings.set_animation_speed(speed, window, cx);
+            this.set_animation_speed(speed, window, cx);
 
             cx.notify();
         }))
@@ -74,7 +74,7 @@ pub fn animation_settings(
         "Smooth interface transitions.",
         appearance.animations,
         |this, window, cx| {
-            this.settings.toggle_animations(window, cx);
+            this.toggle_animations(window, cx);
         },
         cx,
     ));
