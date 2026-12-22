@@ -5,9 +5,11 @@ use gpui::{
 
 use crate::app::state::PeeHole;
 
+use crate::components::toast::toast_container;
 use crate::models::appearance::AppTheme;
 use crate::theme::PeeholeTheme;
 use crate::views::about::about_page;
+use crate::views::diagnostics::diagnostics_page;
 use crate::{
     app::state::Page,
     components::{
@@ -85,6 +87,9 @@ impl Render for PeeHole {
             .when_some(menu_state, |root, menu| {
                 root.child(deferred(context_menu(&menu, window, cx)).with_priority(90))
             })
+            .when(!self.toasts.is_empty(), |element| {
+                element.child(deferred(toast_container(self.toasts.items(), cx)).with_priority(100))
+            })
             .child(
                 div()
                     .id("page-container")
@@ -109,6 +114,7 @@ impl Render for PeeHole {
                         Page::Settings => settings_page(&self.settings, &self.updates.status, cx)
                             .into_any_element(),
                         Page::About => about_page(&self.updates, cx).into_any_element(),
+                        Page::Diagnostics => diagnostics_page(cx).into_any_element(),
                     }),
             )
             .into_any_element()

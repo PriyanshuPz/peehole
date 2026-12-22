@@ -5,4 +5,5 @@ pub mod item;
 pub mod item_kind;
 pub mod session;
 pub mod settings;
+pub mod toast;
 pub mod workspace;

@@ -1,5 +1,7 @@
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use windows::Win32::{
-    Foundation::POINTL,
+    Foundation::{E_FAIL, E_POINTER, POINTL},
     System::{
         Com::IDataObject,
         Ole::{DROPEFFECT, DROPEFFECT_COPY, DROPEFFECT_NONE, IDropTarget, IDropTarget_Impl},
@@ -7,13 +9,14 @@ use windows::Win32::{
     },
 };
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use windows_core::{Error, Ref, Result, implement};
 
-use super::DropContent;
-use super::data::has_content;
-use crate::platform::drag_n_drop::data::extract_content;
+use crate::{error::AppError, platform::events};
 
-use windows_core::{Ref, Result, implement};
+use super::{
+    DropContent,
+    data::{extract_content, has_content},
+};
 
 #[implement(IDropTarget)]
 struct NativeDropTarget {
@@ -29,18 +32,17 @@ impl NativeDropTarget {
         }
     }
 
-    fn drop_effect(&self, effect: *mut DROPEFFECT) {
-        unsafe {
-            if let Some(effect) = effect.as_mut() {
-                *effect = if self.accepts_content.load(Ordering::Relaxed)
-                    && effect.contains(DROPEFFECT_COPY)
-                {
-                    DROPEFFECT_COPY
-                } else {
-                    DROPEFFECT_NONE
-                };
-            }
-        }
+    fn drop_effect(&self, effect: *mut DROPEFFECT) -> Result<()> {
+        let effect = unsafe { effect.as_mut() }.ok_or_else(|| Error::from_hresult(E_POINTER))?;
+
+        *effect =
+            if self.accepts_content.load(Ordering::Relaxed) && effect.contains(DROPEFFECT_COPY) {
+                DROPEFFECT_COPY
+            } else {
+                DROPEFFECT_NONE
+            };
+
+        Ok(())
     }
 }
 
@@ -56,14 +58,11 @@ impl IDropTarget_Impl for NativeDropTarget_Impl {
         self.accepts_content
             .store(data.as_ref().is_some_and(has_content), Ordering::Relaxed);
 
-        self.drop_effect(effect);
-
-        Ok(())
+        self.drop_effect(effect)
     }
-    fn DragOver(&self, _: MODIFIERKEYS_FLAGS, _: &POINTL, effect: *mut DROPEFFECT) -> Result<()> {
-        self.drop_effect(effect);
 
-        Ok(())
+    fn DragOver(&self, _: MODIFIERKEYS_FLAGS, _: &POINTL, effect: *mut DROPEFFECT) -> Result<()> {
+        self.drop_effect(effect)
     }
 
     fn DragLeave(&self) -> Result<()> {
@@ -71,6 +70,7 @@ impl IDropTarget_Impl for NativeDropTarget_Impl {
 
         Ok(())
     }
+
     fn Drop(
         &self,
         data: Ref<'_, IDataObject>,
@@ -80,31 +80,61 @@ impl IDropTarget_Impl for NativeDropTarget_Impl {
     ) -> Result<()> {
         self.accepts_content.store(false, Ordering::Relaxed);
 
-        let Some(effect) = (unsafe { effect.as_mut() }) else {
-            return Ok(());
-        };
+        let effect = unsafe { effect.as_mut() }.ok_or_else(|| Error::from_hresult(E_POINTER))?;
 
         let copy_allowed = effect.contains(DROPEFFECT_COPY);
 
+        // Reject the drop unless extraction succeeds.
         *effect = DROPEFFECT_NONE;
 
         if !copy_allowed {
             return Ok(());
         }
 
-        let Some(data) = data.as_ref() else {
-            return Ok(());
-        };
+        let data = data
+            .as_ref()
+            .ok_or_else(|| Error::from_hresult(E_POINTER))?;
 
-        let Some(content) = extract_content(data) else {
-            return Ok(());
-        };
+        match extract_content(data) {
+            Ok(Some(content)) => {
+                match &content {
+                    DropContent::Files(paths) => {
+                        tracing::debug!(file_count = paths.len(), "Native file drop received");
+                    }
 
-        (self.on_drop)(content);
+                    DropContent::Text(text) => {
+                        tracing::debug!(text_length = text.len(), "Native text drop received");
+                    }
+                }
 
-        *effect = DROPEFFECT_COPY;
+                (self.on_drop)(content);
 
-        Ok(())
+                *effect = DROPEFFECT_COPY;
+
+                Ok(())
+            }
+
+            Ok(None) => {
+                tracing::trace!("Native drop contained no supported content");
+
+                Ok(())
+            }
+
+            Err(error) => {
+                let hresult = match &error {
+                    AppError::Windows(source) => source.code(),
+                    _ => E_FAIL,
+                };
+
+                events::emit_error(
+                    "drag.drop.extract",
+                    "Failed to receive dropped content",
+                    error,
+                );
+
+                Err(Error::from_hresult(hresult))
+            }
+        }
     }
 }
 

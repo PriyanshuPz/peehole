@@ -73,7 +73,7 @@ fn hotkey_option(
             el.child(svg_icon("check").size(px(14.0)).text_color(colors.accent))
         })
         .on_click(cx.listener(move |this, _, window, cx| {
-            this.settings.change_hotkey(hotkey, window);
+            this.change_hotkey(hotkey, window, cx);
             cx.notify();
         }))
 }
@@ -105,8 +105,8 @@ pub fn keyboard_settings(
                 "Global hotkey",
                 "Show or hide Peehole from anywhere.",
                 settings.hotkey_enabled,
-                |this, window, _| {
-                    this.settings.toggle_hotkey(window);
+                |this, window, cx| {
+                    this.toggle_hotkey(window, cx);
                 },
                 cx,
             ))

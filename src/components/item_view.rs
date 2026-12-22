@@ -107,7 +107,7 @@ pub fn items_view(
 
                 // Remove selected items
                 "delete" => {
-                    this.delete_selected();
+                    this.delete_selected(cx);
                 }
 
                 // Rename file or edit text
