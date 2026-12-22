@@ -3,7 +3,7 @@ use gpui::{App, Window};
 use crate::{
     models::{
         appearance::{AccentColor, AnimationSpeed, AppTheme},
-        settings::{Hotkey, Settings},
+        settings::{Hotkey, Settings, UpdateSettings},
     },
     platform::{
         hotkey::{register_hotkey, unregister_hotkey},
@@ -27,6 +27,7 @@ pub struct SettingsState {
     pub tray_available: bool,
     pub settings: Settings,
     pub hotkey_registered: bool,
+    pub updates: UpdateSettings,
     pub settings_error: Option<String>,
 }
 
@@ -62,6 +63,7 @@ impl SettingsState {
             settings,
             hotkey_registered,
             settings_error,
+            updates: UpdateSettings::default(),
         }
     }
 

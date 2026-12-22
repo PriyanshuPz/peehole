@@ -12,13 +12,10 @@ mod platform;
 mod state;
 mod storage;
 mod theme;
+mod updater;
 mod version;
 
-mod views {
-    pub mod home;
-    pub mod quick_look;
-    pub mod settings;
-}
+mod views;
 
 use crate::{app::state::PeeHole, storage::load_settings, theme::PeeholeTheme};
 use assets::Assets;
@@ -57,6 +54,8 @@ fn main() {
 
                         this.init_search(window, cx);
                         this.init_native_events(window, cx);
+                        // this.init_updates(cx);
+                        this.mock_update(cx);
 
                         this.settings.tray_available = crate::platform::tray::init_tray(window);
 

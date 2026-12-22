@@ -4,7 +4,7 @@ use crate::{
     models::{context_menu::ContextMenuState, workspace::Workspace},
     state::{
         drag::DragState, editor::EditorState, search::SearchState, selection::SelectionState,
-        settings::SettingsState,
+        settings::SettingsState, updates::UpdatesState,
     },
     storage::load_workspace,
     views::quick_look::QuickLook,
@@ -14,6 +14,7 @@ use crate::{
 pub enum Page {
     Home,
     Settings,
+    About,
 }
 
 pub struct PeeHole {
@@ -24,6 +25,7 @@ pub struct PeeHole {
     pub drag: DragState,
     pub editor: EditorState,
     pub search: SearchState,
+    pub updates: UpdatesState,
 
     pub workspace: Workspace,
 
@@ -43,6 +45,7 @@ impl PeeHole {
             selection: SelectionState::new(cx),
             editor: EditorState::default(),
             search: SearchState::default(),
+            updates: UpdatesState::default(),
             drag: DragState::default(),
             workspace: workspace,
             current_page: Page::Home,
