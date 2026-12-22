@@ -90,10 +90,13 @@ fn check_cancelled(cancelled: &AtomicBool) -> Result<(), DownloadError> {
 
     Ok(())
 }
+
 fn download_signed_manifest(
     agent: &ureq::Agent,
     update: &AvailableUpdate,
 ) -> Result<(Vec<u8>, Vec<u8>), DownloadError> {
+    const SIGNATURE_SIZE: u64 = 64;
+
     let manifest_asset = update
         .checksums
         .as_ref()
@@ -104,9 +107,33 @@ fn download_signed_manifest(
         .as_ref()
         .ok_or_else(|| DownloadError::Failed("This release is not signed".into()))?;
 
+    if manifest_asset.name != "SHA256SUMS.txt" {
+        return Err(DownloadError::Failed(
+            "Unexpected checksum manifest filename".into(),
+        ));
+    }
+
+    if signature_asset.name != "SHA256SUMS.sig" {
+        return Err(DownloadError::Failed(
+            "Unexpected signature filename".into(),
+        ));
+    }
+
+    if signature_asset.size != SIGNATURE_SIZE {
+        return Err(DownloadError::Failed(
+            "Invalid Ed25519 signature size".into(),
+        ));
+    }
+
     let manifest = download_small_asset(agent, manifest_asset, MAX_MANIFEST_SIZE)?;
 
-    let signature = download_small_asset(agent, signature_asset, 64)?;
+    let signature = download_small_asset(agent, signature_asset, SIGNATURE_SIZE)?;
+
+    if signature.len() != SIGNATURE_SIZE as usize {
+        return Err(DownloadError::Failed(
+            "Invalid downloaded signature size".into(),
+        ));
+    }
 
     verify_manifest(&manifest, &signature)?;
 
