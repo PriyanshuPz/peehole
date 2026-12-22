@@ -8,8 +8,8 @@ pub struct DiagnosticInfo {
     pub architecture: &'static str,
     pub platform: &'static str,
     pub build_type: &'static str,
-    pub logs_path: Option<PathBuf>,
-    pub crashes_path: Option<PathBuf>,
+    pub _logs_path: Option<PathBuf>,
+    pub _crashes_path: Option<PathBuf>,
 }
 
 impl DiagnosticInfo {
@@ -25,8 +25,8 @@ impl DiagnosticInfo {
                 "Release"
             },
 
-            logs_path: logs_directory().ok(),
-            crashes_path: crashes_directory().ok(),
+            _logs_path: logs_directory().ok(),
+            _crashes_path: crashes_directory().ok(),
         }
     }
 
