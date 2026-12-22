@@ -54,8 +54,7 @@ fn main() {
 
                         this.init_search(window, cx);
                         this.init_native_events(window, cx);
-                        // this.init_updates(cx);
-                        this.mock_update(cx);
+                        this.init_updates(cx);
 
                         this.settings.tray_available = crate::platform::tray::init_tray(window);
 

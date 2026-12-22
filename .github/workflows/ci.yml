@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - master
+      - dev
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  TARGET: x86_64-pc-windows-msvc
+
+jobs:
+  validate:
+    name: Validate Windows x64
+    runs-on: windows-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+          components: rustfmt, clippy
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          prefix-key: peehole-v1
+          shared-key: windows-x64
+          key: debug
+          cache-targets: true
+          cache-all-crates: true
+          cache-on-failure: false
+          save-if: ${{ github.ref == 'refs/heads/master' }}
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Check compilation
+        run: >
+          cargo check
+          --locked
+          --all-targets
+          --target ${{ env.TARGET }}
+
+      - name: Run Clippy
+        run: >
+          cargo clippy
+          --locked
+          --all-targets
+          --target ${{ env.TARGET }}
+          -- -D warnings
+
+      - name: Run tests
+        run: >
+          cargo test
+          --locked
+          --target ${{ env.TARGET }}

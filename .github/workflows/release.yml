@@ -6,7 +6,7 @@ on:
       - "v*"
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.ref }}
@@ -17,9 +17,15 @@ env:
   TARGET: x86_64-pc-windows-msvc
 
 jobs:
-  release:
-    name: Windows x64 Release
+  validate:
+    name: Validate release
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    name: Build Windows x64
+    needs: validate
     runs-on: windows-latest
+    timeout-minutes: 60
 
     steps:
       - name: Checkout repository
@@ -35,13 +41,21 @@ jobs:
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
         with:
-          key: windows-x64-release
+          prefix-key: peehole-v1
+          shared-key: windows-x64
+          key: release
+          cache-targets: true
+          cache-all-crates: true
+          cache-on-failure: false
+          save-if: true
 
       - name: Validate release version
         shell: pwsh
         run: |
-          $Metadata = cargo metadata --no-deps --format-version 1 |
-            ConvertFrom-Json
+          $Metadata = cargo metadata `
+            --locked `
+            --no-deps `
+            --format-version 1 | ConvertFrom-Json
 
           if ($LASTEXITCODE -ne 0) {
             throw "Cargo metadata failed"
@@ -57,14 +71,11 @@ jobs:
 
           $ExpectedTag = "v$($Package.version)"
 
-          if ($env:GITHUB_REF_NAME -ne $ExpectedTag) {
-            throw "Tag does not match Cargo.toml version"
+          if ($env:GITHUB_REF_NAME -cne $ExpectedTag) {
+            throw "Expected $ExpectedTag but received $env:GITHUB_REF_NAME"
           }
 
           Write-Host "Building $ExpectedTag"
-
-      - name: Run tests
-        run: cargo test --locked --target ${{ env.TARGET }}
 
       - name: Build production executable
         run: >
@@ -81,16 +92,60 @@ jobs:
         shell: pwsh
         run: .\scripts\package.ps1 -SkipBuild
 
+      - name: Validate distribution files
+        shell: pwsh
+        run: |
+          $Version = $env:GITHUB_REF_NAME
+
+          $ExpectedFiles = @(
+            "dist/PeeHole-$Version-windows-x64-setup.exe",
+            "dist/PeeHole-$Version-windows-x64-portable.zip",
+            "dist/SHA256SUMS.txt"
+          )
+
+          foreach ($File in $ExpectedFiles) {
+            if (-not (Test-Path $File -PathType Leaf)) {
+              throw "Missing release artifact: $File"
+            }
+
+            if ((Get-Item $File).Length -eq 0) {
+              throw "Empty release artifact: $File"
+            }
+
+            Write-Host "Verified $File"
+          }
+
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
           name: PeeHole-${{ github.ref_name }}-windows-x64
           path: |
-            dist/PeeHole.exe
-            dist/*.zip
-            dist/*-setup.exe
+            dist/PeeHole-${{ github.ref_name }}-windows-x64-setup.exe
+            dist/PeeHole-${{ github.ref_name }}-windows-x64-portable.zip
             dist/SHA256SUMS.txt
           if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: PeeHole-${{ github.ref_name }}-windows-x64
+          path: dist
+
+      - name: Verify release checksums
+        working-directory: dist
+        run: sha256sum --check SHA256SUMS.txt
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -101,7 +156,6 @@ jobs:
           prerelease: ${{ contains(github.ref_name, '-') }}
           fail_on_unmatched_files: true
           files: |
-            dist/PeeHole.exe
-            dist/*.zip
-            dist/*-setup.exe
+            dist/PeeHole-${{ github.ref_name }}-windows-x64-setup.exe
+            dist/PeeHole-${{ github.ref_name }}-windows-x64-portable.zip
             dist/SHA256SUMS.txt

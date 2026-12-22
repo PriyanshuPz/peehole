@@ -10,6 +10,12 @@ use crate::{
 
 const REPOSITORY: &str = "https://github.com/priyanshupz/peehole";
 
+const BUG_REPORT_URL: &str =
+    "https://github.com/priyanshupz/peehole/issues/new?template=bug_report.yml";
+
+const FEATURE_REQUEST_URL: &str =
+    "https://github.com/priyanshupz/peehole/issues/new?template=feature_request.yml";
+
 fn about_header(cx: &mut Context<PeeHole>) -> impl IntoElement + use<> {
     let colors = PeeholeTheme::global(cx).colors;
 
@@ -334,14 +340,14 @@ fn support_section(cx: &mut Context<PeeHole>) -> impl IntoElement + use<> {
                     "about-report-bug",
                     "bug",
                     "Report a bug",
-                    format!("{REPOSITORY}/issues/new?labels=bug"),
+                    BUG_REPORT_URL,
                     cx,
                 ))
                 .child(support_row(
                     "about-feature-request",
                     "message-square",
                     "Request a feature",
-                    format!("{REPOSITORY}/issues/new?labels=enhancement"),
+                    FEATURE_REQUEST_URL,
                     cx,
                 ))
                 .child(support_row(
