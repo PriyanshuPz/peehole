@@ -1,22 +1,12 @@
-use std::{
-    env,
-    fs,
-    path::PathBuf,
-};
+use std::{env, fs, path::PathBuf};
 
-use winreg::{
-    RegKey,
-    enums::HKEY_CURRENT_USER,
-};
+use winreg::{RegKey, enums::HKEY_CURRENT_USER};
 
-const INSTALL_REGISTRY_KEY: &str =
-    r"Software\P8labs\PeeHole";
+const INSTALL_REGISTRY_KEY: &str = r"Software\P8labs\PeeHole";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum InstallationType {
-    Installed {
-        directory: PathBuf,
-    },
+    Installed { directory: PathBuf },
     Portable,
 }
 
