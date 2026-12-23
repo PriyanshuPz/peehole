@@ -70,14 +70,14 @@ pub fn report_fatal_error_with_title(operation: &'static str, title: &str, error
     ));
 }
 
-pub trait ResultExt<T> {
-    fn report(self, operation: &'static str) -> Result<T, AppError>;
-}
+// pub trait ResultExt<T> {
+//     fn report(self, operation: &'static str) -> Result<T, AppError>;
+// }
 
-impl<T> ResultExt<T> for Result<T, AppError> {
-    fn report(self, operation: &'static str) -> Result<T, AppError> {
-        self.inspect_err(|error| {
-            report_error(operation, error);
-        })
-    }
-}
+// impl<T> ResultExt<T> for Result<T, AppError> {
+//     fn report(self, operation: &'static str) -> Result<T, AppError> {
+//         self.inspect_err(|error| {
+//             report_error(operation, error);
+//         })
+//     }
+// }
