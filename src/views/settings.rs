@@ -9,9 +9,8 @@ use crate::{
             window_settings::window_settings,
         },
     },
-    state::settings::SettingsState,
+    state::{settings::SettingsState, updates::UpdatesState},
     theme::{PeeholeTheme, colors::ThemeColors},
-    updater::state::UpdateState,
 };
 
 use gpui::{Animation, AnimationExt, Context, IntoElement, div, prelude::*, px};
@@ -163,7 +162,7 @@ fn settings_footer(colors: ThemeColors, cx: &mut Context<PeeHole>) -> impl IntoE
 
 pub fn settings_page(
     state: &SettingsState,
-    update_status: &UpdateState,
+    updates: &UpdatesState,
     cx: &mut Context<PeeHole>,
 ) -> impl IntoElement + use<> {
     let theme = PeeholeTheme::global(cx);
@@ -181,8 +180,8 @@ pub fn settings_page(
         .pt_1()
         .pb_3()
         .gap(px(14.0))
-        .when(update_status.available().is_some(), |element| {
-            element.child(update_banner(update_status, cx))
+        .when(updates.status.available().is_some(), |element| {
+            element.child(update_banner(updates, cx))
         })
         .child(appearance_settings(state, cx))
         .child(animation_settings(state, cx))

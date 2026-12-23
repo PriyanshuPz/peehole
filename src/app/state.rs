@@ -30,7 +30,7 @@ pub struct PeeHole {
     pub workspace: Workspace,
 
     pub context_menu: Option<ContextMenuState>,
-
+    pub quick_look_opening: bool,
     pub quick_look: Option<WindowHandle<QuickLook>>,
     pub toasts: ToastState,
     pub native_event_task: Option<gpui::Task<()>>,
@@ -59,6 +59,7 @@ impl PeeHole {
             native_event_task: None,
             context_menu: None,
             quick_look: None,
+            quick_look_opening: false,
         }
     }
 }
