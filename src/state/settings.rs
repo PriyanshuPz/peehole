@@ -105,6 +105,16 @@ impl SettingsState {
         }
     }
 
+    pub fn toggle_easter_eggs(&mut self) -> AppResult<()> {
+        self.settings.disable_easter_eggs = !self.settings.disable_easter_eggs;
+
+        tracing::debug!(
+            disabled = self.settings.disable_easter_eggs,
+            "Easter egg preference changed"
+        );
+
+        self.persist()
+    }
     // Persistence
 
     pub fn persist(&self) -> AppResult<()> {

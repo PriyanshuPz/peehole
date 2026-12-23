@@ -164,26 +164,24 @@ fn update_progress_bar(progress: f32, colors: ThemeColors) -> impl IntoElement +
         )
 }
 
-fn update_actions(
-    status: &UpdateState,
-    cancelling: bool,
-    cx: &mut Context<PeeHole>,
-) -> impl IntoElement + use<> {
+fn update_actions(updates: &UpdatesState, cx: &mut Context<PeeHole>) -> impl IntoElement + use<> {
     let container = div().w_full().flex().flex_col().gap_2();
 
-    match status {
-        UpdateState::Idle | UpdateState::UpToDate | UpdateState::Failed(_) => {
-            container.child(action_button(
-                "about-check-updates",
-                "Check for updates",
-                true,
-                false,
-                |this, _, cx| {
-                    this.check_updates(cx);
-                },
-                cx,
-            ))
-        }
+    let cancelling = updates.is_cancelled();
+    let installed = updates.is_installed();
+    let portable = updates.is_portable();
+
+    match &updates.status {
+        UpdateState::Idle | UpdateState::UpToDate => container.child(action_button(
+            "about-check-updates",
+            "Check for updates",
+            updates.status.can_check(),
+            false,
+            |this, _, cx| {
+                this.check_updates(cx);
+            },
+            cx,
+        )),
 
         UpdateState::Checking => container.child(action_button(
             "about-checking-updates",
@@ -197,11 +195,21 @@ fn update_actions(
         UpdateState::Available(_) => container
             .child(action_button(
                 "about-download-update",
-                "Download update",
+                if installed {
+                    "Download update"
+                } else if portable {
+                    "Download portable update"
+                } else {
+                    "Download manually"
+                },
                 true,
                 true,
-                |this, _, cx| {
-                    this.download_update(cx);
+                move |this, _, cx| {
+                    if installed {
+                        this.download_update(cx);
+                    } else {
+                        this.open_release_notes(cx);
+                    }
                 },
                 cx,
             ))
@@ -210,71 +218,60 @@ fn update_actions(
                 "View release notes",
                 true,
                 false,
-                |this, _, _| {
-                    this.open_release_notes();
+                |this, _, cx| {
+                    this.open_release_notes(cx);
                 },
                 cx,
             )),
 
-        UpdateState::Downloading { .. } => container.child(action_button(
-            "about-cancel-download",
-            if cancelling {
-                "Cancelling..."
-            } else {
-                "Cancel download"
-            },
-            !cancelling,
-            false,
-            |this, _, cx| {
-                this.cancel_update_download(cx);
-            },
-            cx,
-        )),
-
-        UpdateState::Verifying { .. } => container.child(action_button(
-            "about-verifying-update",
-            "Verifying...",
-            false,
-            false,
-            |_, _, _| {},
-            cx,
-        )),
-
-        UpdateState::ReadyToInstall { .. } => {
-            use crate::updater::installation::{InstallationType, detect_installation};
-
-            let installed = matches!(detect_installation(), InstallationType::Installed { .. });
-
-            container
-                .child(action_button(
-                    "about-install-update",
-                    if installed {
-                        "Install and restart"
-                    } else {
-                        "Download portable update"
-                    },
-                    true,
-                    true,
-                    move |this, _, cx| {
-                        if installed {
-                            this.install_update(cx);
-                        } else {
-                            this.open_release_notes();
-                        }
-                    },
-                    cx,
-                ))
-                .child(action_button(
-                    "about-view-release",
-                    "View release notes",
-                    true,
-                    false,
-                    |this, _, _| {
-                        this.open_release_notes();
-                    },
-                    cx,
-                ))
+        UpdateState::Downloading { .. } | UpdateState::Verifying { .. } => {
+            container.child(action_button(
+                "about-cancel-download",
+                if cancelling {
+                    "Cancelling..."
+                } else {
+                    "Cancel download"
+                },
+                updates.can_cancel(),
+                false,
+                |this, _, cx| {
+                    this.cancel_update_download(cx);
+                },
+                cx,
+            ))
         }
+
+        UpdateState::ReadyToInstall { .. } => container
+            .child(action_button(
+                "about-install-update",
+                if installed {
+                    "Install and restart"
+                } else if portable {
+                    "Download portable update"
+                } else {
+                    "Download manually"
+                },
+                true,
+                true,
+                move |this, _, cx| {
+                    if installed {
+                        this.install_update(cx);
+                    } else {
+                        this.open_release_notes(cx);
+                    }
+                },
+                cx,
+            ))
+            .child(action_button(
+                "about-view-release",
+                "View release notes",
+                true,
+                false,
+                |this, _, cx| {
+                    this.open_release_notes(cx);
+                },
+                cx,
+            )),
 
         UpdateState::Installing => container.child(action_button(
             "about-installing-update",
@@ -286,7 +283,6 @@ fn update_actions(
         )),
     }
 }
-
 fn format_bytes(bytes: u64) -> String {
     const KB: f64 = 1024.0;
     const MB: f64 = KB * 1024.0;
@@ -304,12 +300,12 @@ fn format_bytes(bytes: u64) -> String {
         format!("{bytes:.0} B")
     }
 }
-fn update_section(
-    status: &UpdateState,
-    cancelling: bool,
-    cx: &mut Context<PeeHole>,
-) -> impl IntoElement + use<> {
+
+fn update_section(updates: &UpdatesState, cx: &mut Context<PeeHole>) -> impl IntoElement + use<> {
     let colors = PeeholeTheme::global(cx).colors;
+
+    let status = &updates.status;
+    let cancelling = updates.is_cancelled();
 
     let (icon, title, description, color) = match status {
         UpdateState::Idle => (
@@ -336,11 +332,25 @@ fn update_section(
         UpdateState::Available(update) => (
             "arrow-up-circle",
             "Update available",
-            format!(
-                "PeeHole v{} is available. Download size: {}.",
-                update.version,
-                format_bytes(update.installer.size),
-            ),
+            if updates.is_installed() {
+                format!(
+                    "PeeHole v{} is available. Download size: {}.",
+                    update.version,
+                    format_bytes(update.installer.size),
+                )
+            } else if updates.is_portable() {
+                format!(
+                    "PeeHole v{} is available. \
+             Download the portable version from GitHub.",
+                    update.version,
+                )
+            } else {
+                format!(
+                    "PeeHole v{} is available. \
+             Manual installation is recommended.",
+                    update.version,
+                )
+            },
             colors.accent,
         ),
 
@@ -363,19 +373,29 @@ fn update_section(
             ),
             colors.accent,
         ),
-
         UpdateState::Verifying { update } => (
             "shield-check",
-            "Verifying update",
-            format!("Checking the integrity of PeeHole v{}.", update.version,),
+            if cancelling {
+                "Cancelling verification"
+            } else {
+                "Verifying update"
+            },
+            if cancelling {
+                "Waiting for verification to stop.".to_string()
+            } else {
+                format!(
+                    "Verifying the authenticity and integrity of PeeHole v{}.",
+                    update.version,
+                )
+            },
             colors.accent,
         ),
 
         UpdateState::ReadyToInstall { update, .. } => (
             "circle-check",
-            "Update downloaded",
+            "Update ready",
             format!(
-                "PeeHole v{} has been downloaded and its checksum verified.",
+                "PeeHole v{} has been downloaded and verified.",
                 update.version,
             ),
             colors.accent,
@@ -384,22 +404,15 @@ fn update_section(
         UpdateState::Installing => (
             "download",
             "Installing update",
-            "PeeHole will restart after installation.".to_string(),
+            "Preparing and launching the verified installer.".to_string(),
             colors.accent,
-        ),
-
-        UpdateState::Failed(error) => (
-            "circle-alert",
-            "Update failed",
-            error.clone(),
-            colors.danger,
         ),
     };
 
-    let progress = match status {
-        UpdateState::Downloading { .. } => status.progress(),
-        UpdateState::Verifying { .. } => Some(1.0),
-        _ => None,
+    let progress = if status.can_cancel() {
+        status.progress()
+    } else {
+        None
     };
 
     div()
@@ -483,7 +496,7 @@ fn update_section(
                             ),
                     )
                 })
-                .child(update_actions(status, cancelling, cx)),
+                .child(update_actions(updates, cx)),
         )
 }
 
@@ -529,10 +542,8 @@ fn support_row(
                 .flex_shrink_0()
                 .text_color(colors.foreground_subtle),
         )
-        .on_click(cx.listener(move |_, _, _, _| {
-            if let Err(error) = open::that_detached(&url) {
-                eprintln!("Failed to open URL: {error}");
-            }
+        .on_click(cx.listener(move |this, _, _, cx| {
+            this.open_update_url(&url, id, "Failed to open link", cx);
         }))
 }
 
@@ -608,10 +619,6 @@ fn about_footer(colors: ThemeColors) -> impl IntoElement + use<> {
 }
 
 pub fn about_page(updates: &UpdatesState, cx: &mut Context<PeeHole>) -> impl IntoElement + use<> {
-    let cancelling = updates
-        .cancellation
-        .as_ref()
-        .is_some_and(|token| token.load(std::sync::atomic::Ordering::Relaxed));
     let theme = PeeholeTheme::global(cx);
     let colors = theme.colors;
     let duration = theme.duration(200);
@@ -628,7 +635,7 @@ pub fn about_page(updates: &UpdatesState, cx: &mut Context<PeeHole>) -> impl Int
         .pb_3()
         .gap(px(14.0))
         .child(app_information(colors))
-        .child(update_section(&updates.status, cancelling, cx))
+        .child(update_section(updates, cx))
         .child(support_section(cx))
         .child(about_footer(colors));
 

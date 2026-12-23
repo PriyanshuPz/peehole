@@ -2,7 +2,7 @@ use gpui::{Context, Window};
 
 use crate::{
     app::state::PeeHole,
-    error::AppResult,
+    error::{AppResult, report_error},
     models::{
         appearance::{AccentColor, AnimationSpeed, AppTheme},
         settings::Hotkey,
@@ -117,5 +117,25 @@ impl PeeHole {
             result,
             cx,
         );
+    }
+    pub fn toggle_easter_eggs(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let result = self.settings.toggle_easter_eggs();
+
+        if let Err(error) = result {
+            self.handle_error_with_title(
+                "settings.easter_eggs",
+                "Failed to save settings",
+                &error,
+                cx,
+            );
+        }
+
+        let enabled = !self.settings.settings.disable_easter_eggs;
+
+        if let Err(error) = self.christmas.set_enabled(enabled, window) {
+            report_error("christmas.set_enabled", &error);
+        }
+
+        cx.notify();
     }
 }
