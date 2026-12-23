@@ -3,19 +3,18 @@ use gpui::{
     deferred, div, prelude::FluentBuilder,
 };
 
-use crate::app::state::PeeHole;
-
-use crate::components::toast::toast_container;
-use crate::models::appearance::AppTheme;
-use crate::theme::PeeholeTheme;
-use crate::views::about::about_page;
-use crate::views::diagnostics::diagnostics_page;
 use crate::{
-    app::state::Page,
+    app::state::{Page, PeeHole},
     components::{
         context_menu::context_menu, drag_bar::drag_bar, text_edit_modal::text_edit_modal,
+        toast::toast_container,
     },
-    views::{home::home_page, settings::settings_page},
+    easter_eggs::christmas::snow::snowfall,
+    models::appearance::AppTheme,
+    theme::PeeholeTheme,
+    views::{
+        about::about_page, diagnostics::diagnostics_page, home::home_page, settings::settings_page,
+    },
 };
 
 impl Render for PeeHole {
@@ -31,6 +30,16 @@ impl Render for PeeHole {
             AppTheme::System => 0.94,
         };
 
+        let light_theme = theme.resolved_theme == AppTheme::Light;
+
+        let snowing = self.christmas.is_snowing() && !theme.duration(200).is_zero();
+
+        let snow_elapsed = self.christmas.elapsed();
+
+        if snowing {
+            window.request_animation_frame();
+        }
+
         if self.current_page == Page::Home {
             self.load_pending_previews(cx);
         }
@@ -43,12 +52,14 @@ impl Render for PeeHole {
             .flex()
             .flex_col()
             .relative()
+            .overflow_hidden()
             .bg(colors.background.opacity(background_opacity))
             .text_color(colors.foreground)
             .capture_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
                 if this.current_page != Page::Home {
                     return;
                 }
+
                 if this.handle_workspace_keyboard(event, window, cx)
                     || this.handle_quick_look_key(event, window, cx)
                 {
@@ -81,15 +92,6 @@ impl Render for PeeHole {
                 self.updates.status.available().is_some(),
                 cx,
             ))
-            .when_some(self.editor.text(), |root, editor| {
-                root.child(deferred(text_edit_modal(&editor.input, cx)).with_priority(100))
-            })
-            .when_some(menu_state, |root, menu| {
-                root.child(deferred(context_menu(&menu, window, cx)).with_priority(90))
-            })
-            .when(!self.toasts.is_empty(), |element| {
-                element.child(deferred(toast_container(self.toasts.items(), cx)).with_priority(100))
-            })
             .child(
                 div()
                     .id("page-container")
@@ -111,12 +113,31 @@ impl Render for PeeHole {
                         )
                         .into_any_element(),
 
-                        Page::Settings => settings_page(&self.settings, &self.updates.status, cx)
-                            .into_any_element(),
+                        Page::Settings => {
+                            settings_page(&self.settings, &self.updates, cx).into_any_element()
+                        }
+
                         Page::About => about_page(&self.updates, cx).into_any_element(),
+
                         Page::Diagnostics => diagnostics_page(cx).into_any_element(),
                     }),
             )
+            // Christmas snowfall overlay
+            .when(snowing, |root| {
+                root.child(deferred(snowfall(snow_elapsed, light_theme)).with_priority(10))
+            })
+            // Context menu
+            .when_some(menu_state, |root, menu| {
+                root.child(deferred(context_menu(&menu, window, cx)).with_priority(90))
+            })
+            // Text editor
+            .when_some(self.editor.text(), |root, editor| {
+                root.child(deferred(text_edit_modal(&editor.input, cx)).with_priority(100))
+            })
+            // Toast notifications
+            .when(!self.toasts.is_empty(), |root| {
+                root.child(deferred(toast_container(self.toasts.items(), cx)).with_priority(100))
+            })
             .into_any_element()
     }
 }

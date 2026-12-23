@@ -1,0 +1,191 @@
+
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="256"
+     height="240"
+     viewBox="0 0 256 240">
+
+    <defs>
+        <!-- Red velvet fabric -->
+        <linearGradient id="velvet"
+                        x1="0%" y1="0%"
+                        x2="85%" y2="100%">
+            <stop offset="0%" stop-color="#FF5C59"/>
+            <stop offset="35%" stop-color="#DF202F"/>
+            <stop offset="70%" stop-color="#B20B24"/>
+            <stop offset="100%" stop-color="#69091B"/>
+        </linearGradient>
+
+        <!-- Fabric folds -->
+        <linearGradient id="fold"
+                        x1="0%" y1="0%"
+                        x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#750619"/>
+            <stop offset="100%"
+                  stop-color="#B91229"
+                  stop-opacity="0"/>
+        </linearGradient>
+
+        <!-- White fur -->
+        <linearGradient id="fur"
+                        x1="0%" y1="0%"
+                        x2="20%" y2="100%">
+            <stop offset="0%" stop-color="#FFFFFF"/>
+            <stop offset="45%" stop-color="#F9F8F5"/>
+            <stop offset="100%" stop-color="#C9C7C7"/>
+        </linearGradient>
+
+        <!-- Pom-pom shading -->
+        <radialGradient id="pom"
+                        cx="35%" cy="25%" r="80%">
+            <stop offset="0%" stop-color="#FFFFFF"/>
+            <stop offset="55%" stop-color="#F5F4F1"/>
+            <stop offset="100%" stop-color="#C3C0C3"/>
+        </radialGradient>
+
+        <filter id="shadow"
+                x="-30%" y="-30%"
+                width="160%" height="170%">
+            <feDropShadow dx="1"
+                          dy="5"
+                          stdDeviation="4"
+                          flood-color="#000000"
+                          flood-opacity=".3"/>
+        </filter>
+    </defs>
+
+    <g transform="rotate(-32 128 160)"
+        filter="url(#shadow)">
+
+        <!-- Main velvet body -->
+        <path d="
+            M37 166
+            C43 137 44 99 65 64
+            C84 31 115 18 143 26
+            C180 36 192 74 217 111
+            L190 130
+            C172 111 158 89 146 84
+            C135 108 151 139 174 167
+            Z"
+            fill="url(#velvet)"/>
+
+        <!-- Folded hanging tip -->
+        <path d="
+            M143 26
+            C169 48 158 69 146 84
+            C160 89 176 115 190 130
+            L217 111
+            C192 74 180 36 143 26
+            Z"
+            fill="url(#fold)"/>
+
+        <!-- Soft fabric highlight -->
+        <path d="
+            M66 138
+            C69 90 91 47 127 36
+            C98 52 83 92 83 133
+            Z"
+            fill="#FF7770"
+            opacity=".23"/>
+
+        <!-- Inner fabric shadow -->
+        <path d="
+            M145 85
+            C128 104 131 136 151 160
+            L174 167
+            C151 139 135 108 145 85
+            Z"
+            fill="#74071A"
+            opacity=".55"/>
+
+        <!-- Lower fabric crease -->
+        <path d="M49 148 Q99 133 159 149"
+              fill="none"
+              stroke="#79091D"
+              stroke-width="4"
+              opacity=".4"/>
+
+        <!-- Fluffy white brim -->
+        <path d="
+            M36 151
+            Q40 144 49 146
+            Q57 139 65 144
+            Q75 137 84 143
+            Q95 136 105 142
+            Q116 137 126 143
+            Q138 139 148 145
+            Q160 141 168 149
+            Q181 147 184 160
+            Q192 169 184 179
+            Q187 191 175 196
+            Q165 203 154 198
+            Q144 205 133 199
+            Q121 205 110 200
+            Q99 206 88 199
+            Q76 204 66 198
+            Q53 203 45 195
+            Q32 197 29 185
+            Q21 176 28 166
+            Q24 156 36 151
+            Z"
+            fill="url(#fur)"/>
+
+        <!-- Fur highlight -->
+        <path d="M38 160 Q93 145 171 159"
+              fill="none"
+              stroke="#FFFFFF"
+              stroke-width="5"
+              stroke-linecap="round"
+              opacity=".7"/>
+
+        <!-- Fur shadow -->
+        <path d="M39 185 Q99 200 174 185"
+              fill="none"
+              stroke="#AAA5A8"
+              stroke-width="3"
+              stroke-linecap="round"
+              opacity=".23"/>
+
+        <!-- Fluffy pom-pom -->
+        <path d="
+            M190 109
+            Q196 102 204 107
+            Q214 103 220 112
+            Q231 113 232 124
+            Q240 132 233 141
+            Q235 153 224 157
+            Q218 167 207 162
+            Q196 168 189 158
+            Q177 156 178 145
+            Q170 136 177 126
+            Q176 115 190 109
+            Z"
+            fill="url(#pom)"/>
+
+        <!-- Pom-pom highlight -->
+        <ellipse cx="198"
+                 cy="122"
+                 rx="12"
+                 ry="7"
+                 fill="#FFFFFF"
+                 opacity=".65"
+                 transform="rotate(-30 198 122)"/>
+
+        <!-- Subtle fur texture -->
+        <g fill="#FFFFFF" opacity=".5">
+            <circle cx="45" cy="170" r="2"/>
+            <circle cx="58" cy="181" r="1.5"/>
+            <circle cx="72" cy="158" r="2"/>
+            <circle cx="85" cy="176" r="2.5"/>
+            <circle cx="99" cy="163" r="1.5"/>
+            <circle cx="112" cy="185" r="2"/>
+            <circle cx="127" cy="169" r="2.5"/>
+            <circle cx="143" cy="181" r="1.5"/>
+            <circle cx="159" cy="164" r="2"/>
+            <circle cx="171" cy="177" r="1.5"/>
+            <circle cx="191" cy="139" r="2"/>
+            <circle cx="210" cy="149" r="2.5"/>
+            <circle cx="220" cy="130" r="2"/>
+        </g>
+
+    </g>
+</svg>

@@ -5,7 +5,6 @@ use uuid::Uuid;
 pub struct RenameState {
     pub id: Uuid,
     pub input: Entity<InputState>,
-    pub error: Option<String>,
 
     // Keeps the input event subscription alive.
     _subscription: Subscription,
@@ -74,7 +73,6 @@ impl EditorState {
         *self = Self::Rename(RenameState {
             id,
             input,
-            error: None,
             _subscription: subscription,
         });
     }
@@ -87,12 +85,6 @@ impl EditorState {
 
     pub fn start_text(&mut self, id: Uuid, input: Entity<TextareaState>) {
         *self = Self::Text(TextEditState { id, input });
-    }
-
-    pub fn set_rename_error(&mut self, error: String) {
-        if let Self::Rename(state) = self {
-            state.error = Some(error);
-        }
     }
 
     pub fn clear(&mut self) {
