@@ -1,21 +1,19 @@
-use gpui::{AppContext, Bounds, Context, WindowBounds, WindowOptions, px, size};
+use gpui::{
+    AppContext, Bounds, Context, KeyDownEvent, Window, WindowBounds, WindowOptions, px, size,
+};
+
 use uuid::Uuid;
 
 use crate::{
     app::state::{Page, PeeHole},
+    error::AppError,
     views::quick_look::QuickLook,
 };
 
 impl PeeHole {
     pub fn open_quick_look(&mut self, id: Uuid, cx: &mut Context<Self>) {
-        if self.current_page != Page::Home {
+        if self.current_page != Page::Home || self.quick_look_opening {
             return;
-        }
-
-        if let Some(handle) = self.quick_look.take() {
-            let _ = handle.update(cx, |_, window, _| {
-                window.remove_window();
-            });
         }
 
         let Some(item) = self
@@ -26,13 +24,29 @@ impl PeeHole {
             .find(|item| item.id == id)
             .cloned()
         else {
+            self.handle_error_with_title(
+                "quick_look.open",
+                "Failed to open Quick Look",
+                &AppError::NotFound,
+                cx,
+            );
+
             return;
         };
 
+        self.close_quick_look(cx);
+
         self.context_menu = None;
         self.cancel_pending_drag();
+        self.quick_look_opening = true;
+
+        tracing::debug!(
+            item_id = %id,
+            "Opening Quick Look window"
+        );
 
         let bounds = Bounds::centered(None, size(px(800.), px(600.)), cx);
+
         let owner = cx.entity().downgrade();
 
         let result = cx.open_window(
@@ -54,27 +68,98 @@ impl PeeHole {
             },
         );
 
-        cx.spawn(async move |this, cx| match result.await {
-            Ok(handle) => {
-                let _ = this.update(cx, |this, cx| {
-                    this.quick_look = Some(handle);
-                    cx.notify();
-                });
-            }
+        cx.spawn(async move |this, cx| {
+            match result.await {
+                Ok(handle) => {
+                    let update = this.update(cx, |this, cx| {
+                        this.quick_look_opening = false;
+                        this.quick_look = Some(handle);
 
-            Err(error) => {
-                eprintln!("Failed to open Quick Look: {error}");
+                        tracing::debug!(
+                            item_id = %id,
+                            "Quick Look window opened"
+                        );
+
+                        cx.notify();
+                    });
+
+                    if update.is_ok() {
+                        if let Err(error) = handle.update(cx, |preview, _, cx| {
+                            preview.refresh_preview(cx);
+                        }) {
+                            tracing::debug!(
+                                error = %error,
+                                "Failed to initialize Quick Look preview"
+                            );
+                        }
+                    }
+
+                    if update.is_err() {
+                        tracing::debug!(
+                            item_id = %id,
+                            "Quick Look owner unavailable"
+                        );
+
+                        // Avoid leaving an orphaned preview window.
+                        if handle
+                            .update(cx, |_, window, _| {
+                                window.remove_window();
+                            })
+                            .is_err()
+                        {
+                            tracing::trace!("Quick Look window already unavailable");
+                        }
+                    }
+                }
+
+                Err(error) => {
+                    tracing::debug!(
+                        error = %error,
+                        "GPUI Quick Look window creation failed"
+                    );
+
+                    let update = this.update(cx, |this, cx| {
+                        this.quick_look_opening = false;
+
+                        this.handle_error_with_title(
+                            "quick_look.create",
+                            "Failed to open Quick Look",
+                            &AppError::QuickLookCreation,
+                            cx,
+                        );
+
+                        cx.notify();
+                    });
+
+                    if update.is_err() {
+                        tracing::warn!(
+                            code = AppError::QuickLookCreation.code(),
+                            "Quick Look error could not be delivered"
+                        );
+                    }
+                }
             }
         })
         .detach();
+
         cx.notify();
     }
 
     pub fn close_quick_look(&mut self, cx: &mut Context<Self>) {
-        if let Some(handle) = self.quick_look.take() {
-            let _ = handle.update(cx, |_, window, _| {
-                window.remove_window();
-            });
+        let Some(handle) = self.quick_look.take() else {
+            return;
+        };
+
+        match handle.update(cx, |_, window, _| {
+            window.remove_window();
+        }) {
+            Ok(()) => {
+                tracing::debug!("Quick Look window closed");
+            }
+
+            Err(_) => {
+                tracing::trace!("Quick Look window already unavailable");
+            }
         }
 
         cx.notify();
@@ -82,8 +167,8 @@ impl PeeHole {
 
     pub fn handle_quick_look_key(
         &mut self,
-        event: &gpui::KeyDownEvent,
-        window: &mut gpui::Window,
+        event: &KeyDownEvent,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
         let modifiers = &event.keystroke.modifiers;
@@ -101,7 +186,7 @@ impl PeeHole {
             return false;
         }
 
-        if event.is_held {
+        if event.is_held || self.quick_look_opening {
             return true;
         }
 

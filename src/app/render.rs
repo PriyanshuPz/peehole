@@ -111,8 +111,9 @@ impl Render for PeeHole {
                         )
                         .into_any_element(),
 
-                        Page::Settings => settings_page(&self.settings, &self.updates.status, cx)
-                            .into_any_element(),
+                        Page::Settings => {
+                            settings_page(&self.settings, &self.updates, cx).into_any_element()
+                        }
                         Page::About => about_page(&self.updates, cx).into_any_element(),
                         Page::Diagnostics => diagnostics_page(cx).into_any_element(),
                     }),
