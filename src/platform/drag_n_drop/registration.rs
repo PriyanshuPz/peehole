@@ -3,9 +3,12 @@ use windows::Win32::{
     System::Ole::{IDropTarget, RegisterDragDrop, RevokeDragDrop},
 };
 
-use windows_core::Result;
+use crate::{
+    error::{AppResult, report_error},
+    platform::drag_n_drop::target::create_drop_target,
+};
 
-use super::{DropContent, ole::OleGuard, target::create_drop_target};
+use super::{DropContent, ole::OleGuard};
 
 pub struct DropRegistration {
     hwnd: HWND,
@@ -14,22 +17,33 @@ pub struct DropRegistration {
 }
 
 impl DropRegistration {
-    pub fn new(hwnd: HWND, on_drop: impl Fn(DropContent) + Send + Sync + 'static) -> Result<Self> {
+    pub fn new(
+        hwnd: HWND,
+        on_drop: impl Fn(DropContent) + Send + Sync + 'static,
+    ) -> AppResult<Self> {
         let ole = OleGuard::new()?;
         let target = create_drop_target(on_drop);
 
         unsafe {
             // Remove GPUI's existing native drop target.
             match RevokeDragDrop(hwnd) {
-                Ok(()) => {}
+                Ok(()) => {
+                    tracing::debug!("Existing native drop target revoked");
+                }
 
-                Err(error) if error.code() == DRAGDROP_E_NOTREGISTERED => {}
+                Err(error) if error.code() == DRAGDROP_E_NOTREGISTERED => {
+                    tracing::debug!("No existing native drop target");
+                }
 
-                Err(error) => return Err(error),
+                Err(error) => {
+                    return Err(error.into());
+                }
             }
 
             RegisterDragDrop(hwnd, &target)?;
         }
+
+        tracing::debug!("Native OLE drop target registered");
 
         Ok(Self {
             hwnd,
@@ -42,7 +56,19 @@ impl DropRegistration {
 impl Drop for DropRegistration {
     fn drop(&mut self) {
         unsafe {
-            let _ = RevokeDragDrop(self.hwnd);
+            match RevokeDragDrop(self.hwnd) {
+                Ok(()) => {
+                    tracing::debug!("Native OLE drop target revoked");
+                }
+
+                Err(error) if error.code() == DRAGDROP_E_NOTREGISTERED => {
+                    tracing::debug!("Native drop target already revoked");
+                }
+
+                Err(error) => {
+                    report_error("drag.drop_target.revoke", &error.into());
+                }
+            }
         }
     }
 }

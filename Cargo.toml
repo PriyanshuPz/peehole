@@ -1,6 +1,6 @@
 [package]
 name = "peehole"
-version = "0.2.3"
+version = "0.2.6"
 description = "A quick-access desktop shelf for files and text."
 authors = ["Priyanshu Verma"]
 repository = "https://github.com/priyanshupz/peehole"
@@ -46,6 +46,12 @@ image = { version = "0.25.10", default-features = false, features = ["png", "jpe
 sha2 = "0.11.3"
 ureq = { version = "3", features = ["json"] }
 semver = "1"
+thiserror = "2"
+anyhow = "1"
+
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+tracing-appender = "0.2"
 
 
 [profile.dev]

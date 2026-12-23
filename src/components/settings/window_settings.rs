@@ -66,8 +66,8 @@ pub fn window_settings(
                             definition.title,
                             definition.description,
                             state.is_enabled(setting),
-                            move |this, _, _| {
-                                this.settings.toggle(setting);
+                            move |this, _, cx| {
+                                this.toggle_setting(setting, cx);
                             },
                             cx,
                         ))

@@ -1,12 +1,11 @@
-use gpui::{App, Window, WindowHandle};
+use gpui::{App, WindowHandle};
 
 use crate::{
-    models::{context_menu::ContextMenuState, workspace::Workspace},
+    models::{context_menu::ContextMenuState, settings::Settings, workspace::Workspace},
     state::{
         drag::DragState, editor::EditorState, search::SearchState, selection::SelectionState,
-        settings::SettingsState, updates::UpdatesState,
+        settings::SettingsState, toast::ToastState, updates::UpdatesState,
     },
-    storage::load_workspace,
     views::quick_look::QuickLook,
 };
 
@@ -15,6 +14,7 @@ pub enum Page {
     Home,
     Settings,
     About,
+    Diagnostics,
 }
 
 pub struct PeeHole {
@@ -32,23 +32,29 @@ pub struct PeeHole {
     pub context_menu: Option<ContextMenuState>,
 
     pub quick_look: Option<WindowHandle<QuickLook>>,
-
+    pub toasts: ToastState,
     pub native_event_task: Option<gpui::Task<()>>,
 }
 
 impl PeeHole {
-    pub fn new(window: &Window, cx: &App) -> Self {
-        let workspace = load_workspace().expect("Failed to load Peehole workspace");
+    pub fn new(cx: &App, settings: Settings, workspace: Workspace) -> Self {
+        tracing::debug!(
+            item_count = workspace.active_session.items.len(),
+            "Initializing application state"
+        );
 
         Self {
-            settings: SettingsState::new(window),
+            settings: SettingsState::new(settings),
             selection: SelectionState::new(cx),
             editor: EditorState::default(),
             search: SearchState::default(),
             updates: UpdatesState::default(),
             drag: DragState::default(),
-            workspace: workspace,
+
+            workspace,
+
             current_page: Page::Home,
+            toasts: ToastState::default(),
 
             native_event_task: None,
             context_menu: None,

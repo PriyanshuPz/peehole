@@ -56,32 +56,54 @@ fn settings_header(cx: &mut Context<PeeHole>) -> impl IntoElement + use<> {
         )
 }
 
-fn settings_error(error: String, colors: ThemeColors) -> impl IntoElement + use<> {
+fn diagnostics_row(colors: ThemeColors, cx: &mut Context<PeeHole>) -> impl IntoElement + use<> {
     div()
+        .id("settings-diagnostics")
         .w_full()
         .min_w_0()
         .flex()
-        .items_start()
-        .gap_2()
+        .items_center()
+        .gap_3()
         .p_3()
         .rounded(px(10.0))
-        .border_1()
-        .border_color(colors.danger.opacity(0.25))
-        .bg(colors.danger.opacity(0.10))
+        .cursor_pointer()
+        .hover(move |style| style.bg(colors.surface_hover))
         .child(
-            svg_icon("circle-alert")
-                .size(px(15.0))
-                .text_color(colors.danger),
+            svg_icon("activity")
+                .size(px(18.0))
+                .text_color(colors.foreground_muted),
         )
         .child(
             div()
                 .flex_1()
                 .min_w_0()
-                .whitespace_normal()
-                .text_xs()
-                .text_color(colors.danger)
-                .child(error),
+                .flex()
+                .flex_col()
+                .gap_1()
+                .child(
+                    div()
+                        .text_sm()
+                        .font_weight(gpui::FontWeight::MEDIUM)
+                        .text_color(colors.foreground)
+                        .child("Diagnostics"),
+                )
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(colors.foreground_subtle)
+                        .child("Application logs and crash reports"),
+                ),
         )
+        .child(
+            svg_icon("chevron-right")
+                .size(px(16.0))
+                .text_color(colors.foreground_muted),
+        )
+        .on_click(cx.listener(|this, _, _, cx| {
+            this.current_page = Page::Diagnostics;
+
+            cx.notify();
+        }))
 }
 
 fn settings_footer(colors: ThemeColors, cx: &mut Context<PeeHole>) -> impl IntoElement + use<> {
@@ -166,10 +188,15 @@ pub fn settings_page(
         .child(animation_settings(state, cx))
         .child(window_settings(state, cx))
         .child(keyboard_settings(state, cx))
-        .when_some(state.settings_error.clone(), |el, error| {
-            el.child(settings_error(error, colors))
-        })
-        .child(settings_footer(colors, cx));
+        .child(
+            div()
+                .w_full()
+                .flex()
+                .flex_col()
+                .gap_1()
+                .child(diagnostics_row(colors, cx))
+                .child(settings_footer(colors, cx)),
+        );
 
     let content = if duration.is_zero() {
         content.into_any_element()
