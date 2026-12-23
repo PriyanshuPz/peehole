@@ -1,12 +1,17 @@
-use std::{ffi::c_void, mem::size_of, os::windows::ffi::OsStrExt, path::Path};
+use std::{
+    ffi::c_void, marker::PhantomData, mem::size_of, os::windows::ffi::OsStrExt, path::Path, rc::Rc,
+    sync::Arc,
+};
 
 use gpui::RenderImage;
+use image::{Frame, RgbaImage};
+
 use windows::{
     Win32::{
         Foundation::SIZE,
         Graphics::Gdi::{
             BI_RGB, BITMAP, BITMAPINFO, BITMAPINFOHEADER, CreateCompatibleDC, DIB_RGB_COLORS,
-            DeleteDC, DeleteObject, GetDIBits, GetObjectW, HBITMAP, HGDIOBJ,
+            DeleteDC, DeleteObject, GetDIBits, GetObjectW, HBITMAP, HDC, HGDIOBJ,
         },
         System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize},
         UI::Shell::{IShellItemImageFactory, SHCreateItemFromParsingName, SIIGBF_THUMBNAILONLY},
@@ -14,8 +19,10 @@ use windows::{
     core::PCWSTR,
 };
 
-use image::{Frame, RgbaImage};
-use std::sync::Arc;
+use crate::error::{AppError, AppResult};
+
+const MAX_THUMBNAIL_SIZE: i32 = 4096;
+const MAX_BITMAP_BYTES: usize = 64 * 1024 * 1024;
 
 #[derive(Debug, Clone)]
 pub struct Thumbnail {
@@ -24,7 +31,23 @@ pub struct Thumbnail {
     pub pixels: Vec<u8>,
 }
 
-struct ComGuard;
+// COM lifetime management.
+
+struct ComGuard {
+    _thread_bound: PhantomData<Rc<()>>,
+}
+
+impl ComGuard {
+    fn new() -> AppResult<Self> {
+        unsafe {
+            CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()?;
+        }
+
+        Ok(Self {
+            _thread_bound: PhantomData,
+        })
+    }
+}
 
 impl Drop for ComGuard {
     fn drop(&mut self) {
@@ -34,19 +57,65 @@ impl Drop for ComGuard {
     }
 }
 
+// Bitmap lifetime management.
+
 struct BitmapGuard(HBITMAP);
+
+impl BitmapGuard {
+    fn new(bitmap: HBITMAP) -> AppResult<Self> {
+        if bitmap.0.is_null() {
+            return Err(AppError::InvalidThumbnailBitmap);
+        }
+
+        Ok(Self(bitmap))
+    }
+}
 
 impl Drop for BitmapGuard {
     fn drop(&mut self) {
-        unsafe {
-            let _ = DeleteObject(HGDIOBJ(self.0.0));
+        let deleted = unsafe { DeleteObject(HGDIOBJ(self.0.0)) };
+
+        if !deleted.as_bool() {
+            tracing::warn!("Failed to release thumbnail bitmap");
         }
     }
 }
 
-pub fn get_thumbnail(path: &Path, size: i32) -> Option<Thumbnail> {
-    if size <= 0 {
-        return None;
+// Device context lifetime management.
+
+struct DeviceContextGuard(HDC);
+
+impl DeviceContextGuard {
+    fn new() -> AppResult<Self> {
+        let dc = unsafe { CreateCompatibleDC(None) };
+
+        if dc.0.is_null() {
+            return Err(AppError::DeviceContextCreation);
+        }
+
+        Ok(Self(dc))
+    }
+}
+
+impl Drop for DeviceContextGuard {
+    fn drop(&mut self) {
+        let deleted = unsafe { DeleteDC(self.0) };
+
+        if !deleted.as_bool() {
+            tracing::warn!("Failed to release thumbnail device context");
+        }
+    }
+}
+
+// Thumbnail extraction.
+
+pub fn get_thumbnail(path: &Path, size: i32) -> AppResult<Option<Thumbnail>> {
+    if size <= 0 || size > MAX_THUMBNAIL_SIZE {
+        return Err(AppError::InvalidThumbnailSize);
+    }
+
+    if !path.try_exists()? {
+        return Err(AppError::FileMissing);
     }
 
     let path: Vec<u16> = path
@@ -55,107 +124,120 @@ pub fn get_thumbnail(path: &Path, size: i32) -> Option<Thumbnail> {
         .chain(std::iter::once(0))
         .collect();
 
-    unsafe {
-        CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().ok()?;
+    let _com = ComGuard::new()?;
 
-        let _com = ComGuard;
+    let factory: IShellItemImageFactory =
+        unsafe { SHCreateItemFromParsingName(PCWSTR(path.as_ptr()), None)? };
 
-        let factory: IShellItemImageFactory =
-            SHCreateItemFromParsingName(PCWSTR(path.as_ptr()), None).ok()?;
+    let bitmap =
+        match unsafe { factory.GetImage(SIZE { cx: size, cy: size }, SIIGBF_THUMBNAILONLY) } {
+            Ok(bitmap) => bitmap,
 
-        let bitmap = factory
-            .GetImage(SIZE { cx: size, cy: size }, SIIGBF_THUMBNAILONLY)
-            .ok()?;
+            Err(error) => {
+                tracing::trace!(hresult = error.code().0, "Shell thumbnail unavailable");
 
-        let bitmap = BitmapGuard(bitmap);
+                return Ok(None);
+            }
+        };
 
-        bitmap_to_thumbnail(bitmap.0)
-    }
+    let bitmap = BitmapGuard::new(bitmap)?;
+
+    let thumbnail = bitmap_to_thumbnail(bitmap.0)?;
+
+    Ok(Some(thumbnail))
 }
 
-unsafe fn bitmap_to_thumbnail(bitmap: HBITMAP) -> Option<Thumbnail> {
-    unsafe {
-        let mut info = BITMAP::default();
+fn bitmap_to_thumbnail(bitmap: HBITMAP) -> AppResult<Thumbnail> {
+    let mut info = BITMAP::default();
 
-        let result = GetObjectW(
+    let result = unsafe {
+        GetObjectW(
             HGDIOBJ(bitmap.0),
             size_of::<BITMAP>() as i32,
             Some(&mut info as *mut BITMAP as *mut c_void),
-        );
+        )
+    };
 
-        if result == 0 {
-            return None;
-        }
+    if result != size_of::<BITMAP>() as i32 {
+        return Err(AppError::BitmapMetadata);
+    }
 
-        let width = info.bmWidth;
-        let height = info.bmHeight.checked_abs()?;
+    let width = info.bmWidth;
 
-        if width <= 0 || height <= 0 {
-            return None;
-        }
+    let height = info
+        .bmHeight
+        .checked_abs()
+        .ok_or(AppError::InvalidThumbnailBitmap)?;
 
-        let len = (width as usize)
-            .checked_mul(height as usize)?
-            .checked_mul(4)?;
+    if width <= 0 || height <= 0 {
+        return Err(AppError::InvalidThumbnailBitmap);
+    }
 
-        let mut pixels = vec![0u8; len];
+    let len = (width as usize)
+        .checked_mul(height as usize)
+        .and_then(|len| len.checked_mul(4))
+        .ok_or(AppError::ThumbnailTooLarge)?;
 
-        let mut bitmap_info = BITMAPINFO {
-            bmiHeader: BITMAPINFOHEADER {
-                biSize: size_of::<BITMAPINFOHEADER>() as u32,
-                biWidth: width,
-                biHeight: -height,
-                biPlanes: 1,
-                biBitCount: 32,
-                biCompression: BI_RGB.0,
-                ..Default::default()
-            },
+    if len > MAX_BITMAP_BYTES {
+        return Err(AppError::ThumbnailTooLarge);
+    }
+
+    let mut pixels = vec![0u8; len];
+
+    let mut bitmap_info = BITMAPINFO {
+        bmiHeader: BITMAPINFOHEADER {
+            biSize: size_of::<BITMAPINFOHEADER>() as u32,
+            biWidth: width,
+            biHeight: -height,
+            biPlanes: 1,
+            biBitCount: 32,
+            biCompression: BI_RGB.0,
             ..Default::default()
-        };
+        },
+        ..Default::default()
+    };
 
-        let dc = CreateCompatibleDC(None);
+    let dc = DeviceContextGuard::new()?;
 
-        if dc.0.is_null() {
-            return None;
-        }
-
-        let result = GetDIBits(
-            dc,
+    let result = unsafe {
+        GetDIBits(
+            dc.0,
             bitmap,
             0,
             height as u32,
             Some(pixels.as_mut_ptr() as *mut c_void),
             &mut bitmap_info,
             DIB_RGB_COLORS,
-        );
+        )
+    };
 
-        let _ = DeleteDC(dc);
-
-        if result != height {
-            return None;
-        }
-
-        // Some Shell bitmaps do not contain alpha.
-        if pixels.chunks_exact(4).all(|p| p[3] == 0) {
-            for pixel in pixels.chunks_exact_mut(4) {
-                pixel[3] = 255;
-            }
-        }
-
-        Some(Thumbnail {
-            width: width as u32,
-            height: height as u32,
-            pixels,
-        })
+    if result != height {
+        return Err(AppError::BitmapRead);
     }
+
+    // Some Shell bitmaps do not contain alpha.
+    if pixels.chunks_exact(4).all(|pixel| pixel[3] == 0) {
+        for pixel in pixels.chunks_exact_mut(4) {
+            pixel[3] = 255;
+        }
+    }
+
+    Ok(Thumbnail {
+        width: width as u32,
+        height: height as u32,
+        pixels,
+    })
 }
 
-pub fn load_thumbnail(path: &Path, size: i32) -> Option<Arc<RenderImage>> {
-    let thumbnail = get_thumbnail(path, size)?;
+pub fn load_thumbnail(path: &Path, size: i32) -> AppResult<Option<Arc<RenderImage>>> {
+    let Some(thumbnail) = get_thumbnail(path, size)? else {
+        return Ok(None);
+    };
 
-    let buffer = RgbaImage::from_raw(thumbnail.width, thumbnail.height, thumbnail.pixels)?;
+    let buffer = RgbaImage::from_raw(thumbnail.width, thumbnail.height, thumbnail.pixels)
+        .ok_or(AppError::InvalidThumbnailBuffer)?;
 
     let frame = Frame::new(buffer);
 
-    Some(Arc::new(RenderImage::new([frame])))
+    Ok(Some(Arc::new(RenderImage::new([frame]))))
 }

@@ -18,9 +18,11 @@ mod updater;
 mod version;
 mod views;
 
+mod easter_eggs;
+
 use crate::{
     app::state::PeeHole,
-    error::{AppError, report_fatal_error, report_fatal_error_with_title},
+    error::{AppError, report_error, report_fatal_error, report_fatal_error_with_title},
     storage::{load_settings, load_workspace},
     theme::PeeholeTheme,
 };
@@ -148,6 +150,14 @@ fn main() {
 
                     if native_events_available {
                         this.init_drop_target(window, cx);
+                    }
+
+                    if native_events_available {
+                        let enabled = !this.settings.settings.disable_easter_eggs;
+
+                        if let Err(error) = this.christmas.set_enabled(enabled, window) {
+                            report_error("christmas.init", &error);
+                        }
                     }
                     if !diagnostics::is_logging_active() {
                         this.toast_warning("Application logging is unavailable", cx);

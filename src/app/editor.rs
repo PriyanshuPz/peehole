@@ -1,30 +1,50 @@
+use std::{fs, io::ErrorKind};
+
 use gpui::{AppContext, Context, Window};
 use gpui_component::input::{InputEvent, InputState, TextareaState};
 use uuid::Uuid;
 
-use crate::{app::state::PeeHole, models::item::ItemContent};
+use crate::{
+    app::state::PeeHole,
+    error::{AppError, AppResult},
+    models::item::ItemContent,
+};
 
+// File renaming
 impl PeeHole {
-    pub fn start_rename(&mut self, id: Uuid, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(item) = self
+    fn rename_filename(&self, id: Uuid) -> AppResult<String> {
+        let item = self
             .workspace
             .active_session
             .items
             .iter()
             .find(|item| item.id == id)
-        else {
-            return;
-        };
+            .ok_or(AppError::NotFound)?;
 
         let ItemContent::File { path } = &item.content else {
-            return;
+            return Err(AppError::NotFileItem);
         };
 
-        let Some(filename) = path.file_name() else {
-            return;
-        };
+        let filename = path.file_name().ok_or(AppError::InvalidFilename)?;
 
-        let filename = filename.to_string_lossy().into_owned();
+        Ok(filename.to_string_lossy().into_owned())
+    }
+
+    pub fn start_rename(&mut self, id: Uuid, window: &mut Window, cx: &mut Context<Self>) {
+        let filename = match self.rename_filename(id) {
+            Ok(filename) => filename,
+
+            Err(error) => {
+                self.handle_error_with_title(
+                    "editor.rename.start",
+                    "Failed to open rename editor",
+                    &error,
+                    cx,
+                );
+
+                return;
+            }
+        };
 
         self.drag.cancel();
         self.editor.clear();
@@ -43,7 +63,7 @@ impl PeeHole {
                     return;
                 }
 
-                // Ignore events from an inactive editor.
+                // Ignore events from inactive editors.
                 if !this.editor.is_renaming() || !this.editor.is_editing(id) {
                     return;
                 }
@@ -52,11 +72,20 @@ impl PeeHole {
 
                 match this.commit_rename(id, value) {
                     Ok(()) => {
+                        this.editor.clear();
+
+                        this.persist_workspace_or_notify(cx);
+
                         this.selection.focus.focus(window, cx);
                     }
 
-                    Err(err) => {
-                        this.editor.set_rename_error(err);
+                    Err(error) => {
+                        this.handle_error_with_title(
+                            "editor.rename.commit",
+                            "Failed to rename item",
+                            &error,
+                            cx,
+                        );
                     }
                 }
 
@@ -73,9 +102,9 @@ impl PeeHole {
         cx.notify();
     }
 
-    pub fn commit_rename(&mut self, id: Uuid, filename: String) -> Result<(), String> {
+    pub fn commit_rename(&mut self, id: Uuid, filename: String) -> AppResult<()> {
         if !self.editor.is_renaming() || !self.editor.is_editing(id) {
-            return Err("Rename editor is not active".into());
+            return Err(AppError::EditorInactive);
         }
 
         validate_filename(&filename)?;
@@ -86,31 +115,41 @@ impl PeeHole {
             .items
             .iter_mut()
             .find(|item| item.id == id)
-            .ok_or("Item not found")?;
+            .ok_or(AppError::NotFound)?;
 
         let ItemContent::File { path } = &mut item.content else {
-            return Err("Item is not a file".into());
+            return Err(AppError::NotFileItem);
         };
 
         let new_path = path.with_file_name(&filename);
 
         if new_path != *path {
-            if new_path.exists() {
-                return Err("Destination already exists".into());
+            // Check the destination without following symlinks.
+            match fs::symlink_metadata(&new_path) {
+                Ok(_) => {
+                    return Err(AppError::RenameDestinationExists);
+                }
+
+                Err(error) if error.kind() == ErrorKind::NotFound => {}
+
+                Err(error) => {
+                    return Err(error.into());
+                }
             }
 
-            std::fs::rename(&*path, &new_path)
-                .map_err(|err| format!("Failed to rename file: {err}"))?;
+            fs::rename(&*path, &new_path)?;
 
             *path = new_path;
 
             item.reset_preview();
+
+            tracing::debug!(
+                item_id = %id,
+                "Workspace file renamed"
+            );
         }
 
         item.label = None;
-
-        self.editor.clear();
-        let _ = self.persist_workspace();
 
         Ok(())
     }
@@ -120,30 +159,43 @@ impl PeeHole {
             return;
         }
 
-        self.editor.clear();
-
-        self.selection.focus.focus(window, cx);
-        cx.notify();
+        self.cancel_edit(window, cx);
     }
 }
 
+// Text editing
 impl PeeHole {
-    pub fn start_text_edit(&mut self, id: Uuid, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(item) = self
+    fn editable_text(&self, id: Uuid) -> AppResult<String> {
+        let item = self
             .workspace
             .active_session
             .items
             .iter()
             .find(|item| item.id == id)
-        else {
-            return;
-        };
+            .ok_or(AppError::NotFound)?;
 
         let ItemContent::Text { text } = &item.content else {
-            return;
+            return Err(AppError::NotTextItem);
         };
 
-        let text = text.clone();
+        Ok(text.clone())
+    }
+
+    pub fn start_text_edit(&mut self, id: Uuid, window: &mut Window, cx: &mut Context<Self>) {
+        let text = match self.editable_text(id) {
+            Ok(text) => text,
+
+            Err(error) => {
+                self.handle_error_with_title(
+                    "editor.text.start",
+                    "Failed to open text editor",
+                    &error,
+                    cx,
+                );
+
+                return;
+            }
+        };
 
         self.drag.cancel();
         self.editor.clear();
@@ -159,6 +211,58 @@ impl PeeHole {
         cx.notify();
     }
 
+    fn commit_text_edit(&mut self, id: Uuid, value: String) -> AppResult<()> {
+        if !self.editor.is_editing_text() || !self.editor.is_editing(id) {
+            return Err(AppError::EditorInactive);
+        }
+
+        let index = self
+            .workspace
+            .active_session
+            .items
+            .iter()
+            .position(|item| item.id == id)
+            .ok_or(AppError::NotFound)?;
+
+        let item = &mut self.workspace.active_session.items[index];
+
+        let ItemContent::Text { text } = &mut item.content else {
+            return Err(AppError::NotTextItem);
+        };
+
+        if *text == value {
+            return Ok(());
+        }
+
+        let text_length = value.len();
+
+        // Retain the previous value for rollback.
+        let previous = std::mem::replace(text, value);
+
+        if let Err(error) = self.persist_workspace() {
+            let item = &mut self.workspace.active_session.items[index];
+
+            if let ItemContent::Text { text } = &mut item.content {
+                *text = previous;
+            }
+
+            tracing::debug!(
+                item_id = %id,
+                "Text edit rolled back after persistence failure"
+            );
+
+            return Err(error);
+        }
+
+        tracing::debug!(
+            item_id = %id,
+            text_length,
+            "Workspace text updated"
+        );
+
+        Ok(())
+    }
+
     pub fn save_text_edit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(editor) = self.editor.text() else {
             return;
@@ -167,46 +271,18 @@ impl PeeHole {
         let id = editor.id;
         let value = editor.input.read(cx).value().to_string();
 
-        let item = self
-            .workspace
-            .active_session
-            .items
-            .iter_mut()
-            .find(|item| item.id == id);
+        match self.commit_text_edit(id, value) {
+            Ok(()) => {
+                self.editor.clear();
 
-        let changed = match item {
-            Some(item) => match &mut item.content {
-                ItemContent::Text { text } => {
-                    if *text != value {
-                        *text = value;
-                        true
-                    } else {
-                        false
-                    }
-                }
+                self.selection.focus.focus(window, cx);
+            }
 
-                _ => false,
-            },
-
-            None => false,
-        };
-
-        self.editor.clear();
-
-        if changed {
-            if let Err(error) = self.persist_workspace() {
-                self.handle_error_with_title(
-                    "workspace.save",
-                    "Failed to save workspace",
-                    &error,
-                    cx,
-                );
-
-                return;
+            Err(error) => {
+                self.handle_error_with_title("editor.text.save", "Failed to save text", &error, cx);
             }
         }
 
-        self.selection.focus.focus(window, cx);
         cx.notify();
     }
 
@@ -215,10 +291,7 @@ impl PeeHole {
             return;
         }
 
-        self.editor.clear();
-
-        self.selection.focus.focus(window, cx);
-        cx.notify();
+        self.cancel_edit(window, cx);
     }
 
     pub fn cancel_edit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -229,27 +302,34 @@ impl PeeHole {
         self.editor.clear();
 
         self.selection.focus.focus(window, cx);
+
+        tracing::trace!("Workspace editor closed");
+
         cx.notify();
     }
 }
 
-fn validate_filename(filename: &str) -> Result<(), String> {
+fn validate_filename(filename: &str) -> AppResult<()> {
     if filename.trim().is_empty()
         || filename == "."
         || filename == ".."
         || filename.ends_with('.')
         || filename.ends_with(' ')
     {
-        return Err("Invalid filename".into());
+        return Err(AppError::InvalidFilename);
     }
 
     if filename.chars().any(|ch| {
         ch.is_control() || matches!(ch, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*')
     }) {
-        return Err("Filename contains invalid characters".into());
+        return Err(AppError::InvalidFilenameCharacters);
     }
 
-    // Windows reserved device names.
+    // Common Windows filesystem component length limit.
+    if filename.encode_utf16().count() > 255 {
+        return Err(AppError::FilenameTooLong);
+    }
+
     let stem = filename
         .split('.')
         .next()
@@ -268,7 +348,7 @@ fn validate_filename(filename: &str) -> Result<(), String> {
         });
 
     if reserved {
-        return Err("Filename is reserved by Windows".into());
+        return Err(AppError::ReservedFilename);
     }
 
     Ok(())

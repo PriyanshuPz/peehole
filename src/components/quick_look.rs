@@ -22,43 +22,48 @@ pub fn quick_look_content(item: &Item, colors: ThemeColors, is_dark: bool) -> An
             .child(text.clone())
             .into_any_element(),
 
-        ItemContent::File { path } => {
-            if !path.exists() {
-                return div()
-                    .size_full()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .child("File no longer exists")
-                    .into_any_element();
-            }
+        ItemContent::File { path } => match item.kind() {
+            ItemKind::Image => img(path.clone())
+                .size_full()
+                .object_fit(ObjectFit::Contain)
+                .into_any_element(),
 
-            match item.kind() {
-                ItemKind::Image => img(path.clone())
-                    .size_full()
-                    .object_fit(ObjectFit::Contain)
-                    .into_any_element(),
-
-                _ => div()
-                    .size_full()
-                    .flex()
-                    .flex_col()
-                    .items_center()
-                    .justify_center()
-                    .gap_3()
-                    .child(
-                        div()
-                            .w(px(160.))
-                            .h(px(160.))
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .child(item.thumbnail(colors, is_dark)),
-                    )
-                    .child(div().text_sm().child(item.display_label()))
-                    .child(div().text_xs().child(path.to_string_lossy().into_owned()))
-                    .into_any_element(),
-            }
-        }
+            _ => div()
+                .size_full()
+                .flex()
+                .flex_col()
+                .items_center()
+                .justify_center()
+                .gap_3()
+                .child(
+                    div()
+                        .w(px(160.))
+                        .h(px(160.))
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .child(item.thumbnail(colors, is_dark)),
+                )
+                .child(div().text_sm().child(item.display_label()))
+                .child(div().text_xs().child(path.to_string_lossy().into_owned()))
+                .into_any_element(),
+        },
     }
+}
+
+pub fn quick_look_unavailable(colors: ThemeColors) -> AnyElement {
+    div()
+        .size_full()
+        .flex()
+        .flex_col()
+        .items_center()
+        .justify_center()
+        .gap_2()
+        .child(
+            div()
+                .text_sm()
+                .text_color(colors.foreground_muted)
+                .child("Preview unavailable"),
+        )
+        .into_any_element()
 }

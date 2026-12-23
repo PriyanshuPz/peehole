@@ -29,8 +29,6 @@ pub enum UpdateState {
     },
 
     Installing,
-
-    Failed(String),
 }
 
 impl UpdateState {
@@ -39,6 +37,22 @@ impl UpdateState {
             self,
             Self::Checking | Self::Downloading { .. } | Self::Verifying { .. } | Self::Installing
         )
+    }
+
+    pub fn can_check(&self) -> bool {
+        !self.is_busy() && !self.is_ready()
+    }
+
+    pub fn can_download(&self) -> bool {
+        matches!(self, Self::Available(_))
+    }
+
+    pub fn can_cancel(&self) -> bool {
+        matches!(self, Self::Downloading { .. } | Self::Verifying { .. })
+    }
+
+    pub fn is_ready(&self) -> bool {
+        matches!(self, Self::ReadyToInstall { .. })
     }
 
     pub fn available(&self) -> Option<&AvailableUpdate> {

@@ -252,8 +252,8 @@ fn support_section(colors: ThemeColors, cx: &mut Context<PeeHole>) -> impl IntoE
             "Report a problem on GitHub",
             "external-link",
             colors,
-            |this, _| {
-                this.report_bug();
+            |this, cx| {
+                this.report_bug(cx);
             },
             cx,
         ))

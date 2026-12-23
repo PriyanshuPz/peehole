@@ -12,6 +12,8 @@ pub struct Settings {
     pub hotkey: Hotkey,
     pub spawn_compact: bool,
     pub appearance: AppearanceSettings,
+    #[serde(default)]
+    pub disable_easter_eggs: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -43,6 +45,7 @@ impl Default for Settings {
             hotkey: Hotkey::CtrlShiftSpace,
             spawn_compact: true,
             appearance: AppearanceSettings::default(),
+            disable_easter_eggs: false,
         }
     }
 }
