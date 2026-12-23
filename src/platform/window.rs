@@ -1,14 +1,17 @@
 use gpui::Window;
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
-use windows::Win32::Foundation::{GetLastError, HWND, LPARAM, SetLastError, WIN32_ERROR, WPARAM};
+use windows::Win32::Foundation::{
+    GetLastError, HWND, LPARAM, RECT, SetLastError, WIN32_ERROR, WPARAM,
+};
 
+use windows::Win32::UI::HiDpi::GetDpiForWindow;
 use windows::Win32::UI::Input::KeyboardAndMouse::ReleaseCapture;
 
 use windows::Win32::UI::WindowsAndMessaging::{
-    GWL_EXSTYLE, GetWindowLongPtrW, HTCAPTION, HWND_NOTOPMOST, HWND_TOPMOST, IsIconic,
-    IsWindowVisible, SW_HIDE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SendMessageW, SetWindowPos,
-    ShowWindow, WM_NCLBUTTONDOWN, WS_EX_TOPMOST,
+    GWL_EXSTYLE, GetWindowLongPtrW, GetWindowRect, HTCAPTION, HWND_NOTOPMOST, HWND_TOPMOST,
+    IsIconic, IsWindowVisible, SW_HIDE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SendMessageW,
+    SetWindowPos, ShowWindow, WM_NCLBUTTONDOWN, WS_EX_TOPMOST,
 };
 
 use crate::{
@@ -70,7 +73,7 @@ fn get_extended_style(hwnd: HWND) -> AppResult<u32> {
     }
 }
 
-fn is_hwnd_pinned(hwnd: HWND) -> AppResult<bool> {
+pub(crate) fn is_hwnd_pinned(hwnd: HWND) -> AppResult<bool> {
     let style = get_extended_style(hwnd)?;
 
     Ok((style & WS_EX_TOPMOST.0) != 0)
@@ -175,4 +178,30 @@ pub fn register_drop_target(
     let hwnd = get_hwnd(window)?;
 
     Ok(DropRegistration::new(hwnd, on_drop)?)
+}
+
+pub fn window_rect(hwnd: HWND) -> AppResult<RECT> {
+    let mut rect = RECT::default();
+
+    unsafe {
+        GetWindowRect(hwnd, &mut rect)?;
+    }
+
+    Ok(rect)
+}
+
+pub fn window_scale_factor(hwnd: HWND) -> f32 {
+    let dpi = unsafe { GetDpiForWindow(hwnd) };
+
+    if dpi == 0 {
+        tracing::debug!("Window DPI unavailable, using default scale factor");
+
+        return 1.0;
+    }
+
+    dpi as f32 / 96.0
+}
+
+pub fn is_window_visible(hwnd: HWND) -> bool {
+    unsafe { IsWindowVisible(hwnd).as_bool() && !IsIconic(hwnd).as_bool() }
 }

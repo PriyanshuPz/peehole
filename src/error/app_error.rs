@@ -240,6 +240,16 @@ pub enum AppError {
 
     #[error("Failed to read cached update asset: {0}")]
     CachedUpdateRead(#[source] std::io::Error),
+
+    #[error("Failed to decode seasonal image")]
+    SeasonalImage(#[source] image::ImageError),
+
+    #[error("Failed to create seasonal bitmap")]
+    SeasonalBitmap,
+
+    #[error("Failed to create seasonal device context")]
+    SeasonalDeviceContext,
+
     #[error("{0}")]
     Other(String),
 }
@@ -247,6 +257,9 @@ pub enum AppError {
 impl AppError {
     pub fn code(&self) -> &'static str {
         match self {
+            Self::SeasonalImage(_) => "E_SEASONAL_IMAGE",
+            Self::SeasonalBitmap => "E_SEASONAL_BITMAP",
+            Self::SeasonalDeviceContext => "E_SEASONAL_CONTEXT",
             Self::PortableInstallation => "E_INSTALL_PORTABLE",
             Self::InvalidUpdateVersion => "E_INSTALL_VERSION",
             Self::InvalidInstallerDirectory => "E_INSTALL_DIRECTORY",
@@ -336,6 +349,9 @@ impl AppError {
 
     pub fn user_message(&self) -> &str {
         match self {
+            Self::SeasonalImage(_) | Self::SeasonalBitmap | Self::SeasonalDeviceContext => {
+                "The seasonal decoration could not be displayed."
+            }
             Self::PortableInstallation => {
                 "Automatic installation is unavailable in portable mode. \
      Please update the application manually."

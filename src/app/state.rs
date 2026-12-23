@@ -1,6 +1,7 @@
 use gpui::{App, WindowHandle};
 
 use crate::{
+    easter_eggs::christmas::ChristmasState,
     models::{context_menu::ContextMenuState, settings::Settings, workspace::Workspace},
     state::{
         drag::DragState, editor::EditorState, search::SearchState, selection::SelectionState,
@@ -18,6 +19,8 @@ pub enum Page {
 }
 
 pub struct PeeHole {
+    pub christmas: ChristmasState,
+
     pub current_page: Page,
 
     pub settings: SettingsState,
@@ -44,6 +47,7 @@ impl PeeHole {
         );
 
         Self {
+            christmas: ChristmasState::default(),
             settings: SettingsState::new(settings),
             selection: SelectionState::new(cx),
             editor: EditorState::default(),
