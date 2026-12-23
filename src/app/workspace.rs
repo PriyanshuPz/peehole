@@ -5,7 +5,7 @@ use uuid::Uuid;
 
 use crate::{
     app::state::PeeHole,
-    error::{AppError, AppResult},
+    error::{AppError, AppResult, report_error},
     models::item::{Item, ItemContent, ItemPreview},
     platform::thumbnails::load_thumbnail,
     storage::save_workspace,
@@ -230,7 +230,7 @@ impl PeeHole {
                     }
 
                     item.preview = match thumbnail {
-                        Some(image) => {
+                        Ok(Some(image)) => {
                             tracing::trace!(
                                 item_id = %id,
                                 "Thumbnail loaded"
@@ -239,11 +239,17 @@ impl PeeHole {
                             ItemPreview::Thumbnail(image)
                         }
 
-                        None => {
+                        Ok(None) => {
                             tracing::trace!(
                                 item_id = %id,
                                 "Using fallback item icon"
                             );
+
+                            ItemPreview::Icon
+                        }
+
+                        Err(error) => {
+                            report_error("thumbnail.load", &error);
 
                             ItemPreview::Icon
                         }
@@ -274,9 +280,9 @@ impl PeeHole {
         Ok(())
     }
 
-    // pub(super) fn persist_workspace_or_notify(&mut self, cx: &mut Context<Self>) {
-    //     if let Err(error) = self.persist_workspace() {
-    //         self.handle_error_with_title("workspace.save", "Failed to save workspace", &error, cx);
-    //     }
-    // }
+    pub(super) fn persist_workspace_or_notify(&mut self, cx: &mut Context<Self>) {
+        if let Err(error) = self.persist_workspace() {
+            self.handle_error_with_title("workspace.save", "Failed to save workspace", &error, cx);
+        }
+    }
 }

@@ -5,7 +5,10 @@ use gpui::{
 
 use crate::{
     app::state::PeeHole,
-    components::{item_icon_mapper::svg_icon, section::section, separator::separator},
+    components::{
+        item_icon_mapper::svg_icon, section::section, separator::separator,
+        settings::toggle_row::toggle_row,
+    },
     models::appearance::{AccentColor, AppTheme},
     platform::appearance::system_accent_color,
     state::settings::SettingsState,
@@ -248,7 +251,17 @@ pub fn appearance_settings(
                     .text_xs()
                     .text_color(colors.foreground_subtle)
                     .child("System uses your Windows accent colour."),
-            ),
+            )
+            .child(toggle_row(
+                "disable-easter-eggs",
+                "Disable Easter eggs",
+                "Hide seasonal decorations and other hidden effects.",
+                state.settings.disable_easter_eggs,
+                |this, window, cx| {
+                    this.toggle_easter_eggs(window, cx);
+                },
+                cx,
+            )),
         colors,
     )
 }

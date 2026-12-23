@@ -5,8 +5,12 @@ use gpui::{
 
 use crate::{
     app::state::PeeHole,
-    components::quick_look::quick_look_content,
-    models::{appearance::AppTheme, item::Item},
+    components::quick_look::{quick_look_content, quick_look_unavailable},
+    error::{AppError, AppResult, report_error},
+    models::{
+        appearance::AppTheme,
+        item::{Item, ItemContent},
+    },
     theme::PeeholeTheme,
 };
 
@@ -14,6 +18,8 @@ pub struct QuickLook {
     pub item: Item,
     pub focus: FocusHandle,
     pub owner: WeakEntity<PeeHole>,
+
+    preview_available: bool,
 }
 
 impl QuickLook {
@@ -22,39 +28,135 @@ impl QuickLook {
             item,
             owner,
             focus: cx.focus_handle(),
+            preview_available: true,
         }
     }
 
-    fn navigate(&mut self, direction: isize, cx: &mut Context<Self>) {
+    fn try_navigate(
+        &mut self,
+        direction: isize,
+        cx: &mut Context<Self>,
+    ) -> AppResult<Option<Item>> {
         let current = self.item.id;
 
-        let result = self.owner.update(cx, |owner, cx| {
-            let ids = owner.visible_item_ids();
+        self.owner
+            .update(cx, |owner, cx| {
+                let ids = owner.visible_item_ids();
 
-            let index = ids.iter().position(|id| *id == current)?;
+                let index = ids
+                    .iter()
+                    .position(|id| *id == current)
+                    .ok_or(AppError::NotFound)?;
 
-            let next = index.checked_add_signed(direction)?;
-            let id = *ids.get(next)?;
+                let Some(next) = index.checked_add_signed(direction) else {
+                    return Ok(None);
+                };
 
-            let item = owner
-                .workspace
-                .active_session
-                .items
-                .iter()
-                .find(|item| item.id == id)?
-                .clone();
+                let Some(&id) = ids.get(next) else {
+                    return Ok(None);
+                };
 
-            owner.selection.select(id, &ids, false, false);
+                let item = owner
+                    .workspace
+                    .active_session
+                    .items
+                    .iter()
+                    .find(|item| item.id == id)
+                    .ok_or(AppError::NotFound)?
+                    .clone();
 
-            cx.notify();
+                owner.selection.select(id, &ids, false, false);
 
-            Some(item)
-        });
+                cx.notify();
 
-        if let Ok(Some(item)) = result {
-            self.item = item;
-            cx.notify();
+                Ok(Some(item))
+            })
+            .map_err(|error| {
+                tracing::debug!(
+                    error = %error,
+                    "Failed to access Quick Look owner"
+                );
+
+                AppError::QuickLookOwnerUnavailable
+            })?
+    }
+
+    fn navigate(&mut self, direction: isize, cx: &mut Context<Self>) {
+        match self.try_navigate(direction, cx) {
+            Ok(Some(item)) => {
+                tracing::trace!(
+                    previous_item_id = %self.item.id,
+                    item_id = %item.id,
+                    direction,
+                    "Quick Look item changed"
+                );
+
+                self.item = item;
+                self.refresh_preview(cx);
+            }
+
+            Ok(None) => {
+                // Reaching a navigation boundary is normal.
+            }
+
+            Err(error) => {
+                if matches!(&error, AppError::QuickLookOwnerUnavailable) {
+                    report_error("quick_look.navigate", &error);
+
+                    return;
+                }
+
+                let result = self.owner.update(cx, |owner, cx| {
+                    owner.handle_error_with_title(
+                        "quick_look.navigate",
+                        "Failed to navigate preview",
+                        &error,
+                        cx,
+                    );
+                });
+
+                if result.is_err() {
+                    report_error("quick_look.navigate", &error);
+                }
+            }
         }
+    }
+
+    fn validate_preview(&self) -> AppResult<()> {
+        if let ItemContent::File { path } = &self.item.content {
+            if !path.try_exists()? {
+                return Err(AppError::FileMissing);
+            }
+        }
+
+        Ok(())
+    }
+
+    pub fn refresh_preview(&mut self, cx: &mut Context<Self>) {
+        match self.validate_preview() {
+            Ok(()) => {
+                self.preview_available = true;
+            }
+
+            Err(error) => {
+                self.preview_available = false;
+
+                let result = self.owner.update(cx, |owner, cx| {
+                    owner.handle_error_with_title(
+                        "quick_look.preview",
+                        "Failed to load preview",
+                        &error,
+                        cx,
+                    );
+                });
+
+                if result.is_err() {
+                    report_error("quick_look.preview", &error);
+                }
+            }
+        }
+
+        cx.notify();
     }
 }
 
@@ -76,6 +178,8 @@ impl Render for QuickLook {
                 match event.keystroke.key.as_str() {
                     "space" | "escape" => {
                         if !event.is_held {
+                            tracing::trace!("Quick Look dismissed");
+
                             window.remove_window();
                         }
                     }
@@ -104,7 +208,11 @@ impl Render for QuickLook {
                     .justify_center()
                     .overflow_hidden()
                     .p_3()
-                    .child(quick_look_content(&self.item, colors, is_dark)),
+                    .child(if self.preview_available {
+                        quick_look_content(&self.item, colors, is_dark)
+                    } else {
+                        quick_look_unavailable(colors)
+                    }),
             )
             .child(
                 div()
