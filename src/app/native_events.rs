@@ -80,6 +80,11 @@ impl PeeHole {
         cx: &mut Context<Self>,
     ) {
         match event {
+            NativeEvent::ChristmasHatClicked => {
+                let enabled = self.christmas.toggle_snowfall();
+
+                tracing::debug!(enabled, "Christmas snowfall toggled");
+            }
             NativeEvent::HotkeyOpened => {
                 tracing::debug!("Window opened through global hotkey");
 

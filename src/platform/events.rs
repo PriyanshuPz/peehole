@@ -11,6 +11,7 @@ use crate::{
 pub enum NativeEvent {
     HotkeyOpened,
     HotkeyHidden,
+    ChristmasHatClicked,
     Drop(DropContent),
     Error {
         operation: &'static str,
@@ -22,6 +23,7 @@ pub enum NativeEvent {
 impl NativeEvent {
     fn name(&self) -> &'static str {
         match self {
+            Self::ChristmasHatClicked => "christmas_hat_clicked",
             Self::HotkeyOpened => "hotkey.opened",
             Self::HotkeyHidden => "hotkey.hidden",
             Self::Drop(_) => "drag.drop",
