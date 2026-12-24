@@ -1,18 +1,15 @@
-# Contributing
+# Security policy
 
-Bug fixes, documentation improvements and useful feature proposals are welcome. For larger changes, open an issue first so we can agree on the scope.
+## Reporting a vulnerability
 
-Fork the repository, create a branch, and follow the [development guide](docs/DEVELOPMENT.md). Keep changes focused and avoid unrelated formatting or refactoring. Add tests for changed logic where practical.
+Do not post exploitable security vulnerabilities, credentials or private user data in public issues. Use the repository's [Security tab](https://github.com/priyanshupz/peehole/security) and its private vulnerability reporting option if enabled. If it is unavailable, contact the maintainer privately through a verified contact channel on their GitHub profile.
 
-Before opening a pull request, run:
+Include the affected version, Windows version, impact and enough information to reproduce the issue safely. Avoid attaching real workspace contents.
 
-```powershell
-cargo fmt --all -- --check
-cargo check --locked --all-targets --target x86_64-pc-windows-msvc
-cargo clippy --locked --all-targets --target x86_64-pc-windows-msvc -- -D warnings
-cargo test --locked --target x86_64-pc-windows-msvc
-```
+## Supported versions
 
-For UI changes, include screenshots and describe manual testing. For native Windows changes, describe the Windows version and interactions tested. Never commit personal workspace data, credentials, signing keys or generated distribution files.
+Use the latest stable release when possible. Preview builds are intended for testing. There is no guaranteed security maintenance period for older versions.
 
-By contributing, you agree that your contribution is distributed under the repository's applicable license. Check LICENSE before submitting.
+## Local data and updates
+
+PeeHole stores file references and text snippets locally. Do not treat the workspace as an encrypted secrets vault. Update checks contact GitHub. Download releases from the official repository. SHA-256 checksums detect mismatches but do not independently authenticate the publisher. Automatic installation is not yet implemented.
