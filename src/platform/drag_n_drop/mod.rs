@@ -1,3 +1,4 @@
+pub mod clipboard;
 mod data;
 mod ole;
 mod registration;

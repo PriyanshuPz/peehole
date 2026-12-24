@@ -25,8 +25,6 @@ use super::DropContent;
 const MAX_NATIVE_DATA_SIZE: usize = 64 * 1024 * 1024;
 const MAX_DROP_FILES: usize = 10_000;
 
-// Native memory ownership
-
 struct GlobalMemory(Option<HGLOBAL>);
 
 impl GlobalMemory {
@@ -64,8 +62,6 @@ impl Drop for GlobalMemory {
         }
     }
 }
-
-// Native memory locking
 
 struct GlobalMemoryLock {
     memory: HGLOBAL,
@@ -111,8 +107,6 @@ impl Drop for GlobalMemoryLock {
     }
 }
 
-// COM storage medium ownership
-
 struct StorageMedium(STGMEDIUM);
 
 impl StorageMedium {
@@ -145,8 +139,6 @@ impl Drop for StorageMedium {
     }
 }
 
-// Clipboard formats
-
 fn text_format() -> FORMATETC {
     FORMATETC {
         cfFormat: CF_UNICODETEXT.0,
@@ -167,8 +159,6 @@ fn file_format() -> FORMATETC {
     }
 }
 
-// Data object creation
-
 fn create_data_object(format: &FORMATETC, memory: GlobalMemory) -> AppResult<IDataObject> {
     unsafe {
         let data_object: IDataObject = SHCreateDataObject(None, None, None)?;
@@ -182,14 +172,11 @@ fn create_data_object(format: &FORMATETC, memory: GlobalMemory) -> AppResult<IDa
 
         data_object.SetData(format, &medium, true)?;
 
-        // IDataObject owns the memory after SetData succeeds.
         memory.transfer();
 
         Ok(data_object)
     }
 }
-
-// Text creation
 
 pub(super) fn create_text_data_object(text: &str) -> AppResult<IDataObject> {
     if text.contains('\0') {
@@ -216,8 +203,6 @@ pub(super) fn create_text_data_object(text: &str) -> AppResult<IDataObject> {
     create_data_object(&text_format(), memory)
 }
 
-// File creation
-
 pub(super) fn create_file_data_object(paths: &[PathBuf]) -> AppResult<IDataObject> {
     if paths.is_empty() {
         return Err(AppError::NoDraggableFiles);
@@ -240,7 +225,6 @@ pub(super) fn create_file_data_object(paths: &[PathBuf]) -> AppResult<IDataObjec
         wide.push(0);
     }
 
-    // CF_HDROP requires a double-null-terminated path list.
     wide.push(0);
 
     let header_size = size_of::<DROPFILES>();
@@ -282,8 +266,6 @@ pub(super) fn create_file_data_object(paths: &[PathBuf]) -> AppResult<IDataObjec
     create_data_object(&file_format(), memory)
 }
 
-// Format detection
-
 pub(super) fn has_text(data: &IDataObject) -> bool {
     unsafe { data.QueryGetData(&text_format()) == S_OK }
 }
@@ -295,8 +277,6 @@ pub(super) fn has_files(data: &IDataObject) -> bool {
 pub(super) fn has_content(data: &IDataObject) -> bool {
     has_files(data) || has_text(data)
 }
-
-// Text extraction
 
 pub(super) fn extract_text(data: &IDataObject) -> AppResult<String> {
     let medium = StorageMedium::new(data, &text_format())?;
@@ -324,8 +304,6 @@ pub(super) fn extract_text(data: &IDataObject) -> AppResult<String> {
 
     Ok(String::from_utf16_lossy(&buffer[..length]))
 }
-
-// File extraction
 
 pub(super) fn extract_files(data: &IDataObject) -> AppResult<Vec<PathBuf>> {
     let medium = StorageMedium::new(data, &file_format())?;
@@ -382,8 +360,6 @@ pub(super) fn extract_files(data: &IDataObject) -> AppResult<Vec<PathBuf>> {
 
     Ok(paths)
 }
-
-// Content extraction
 
 pub(super) fn extract_content(data: &IDataObject) -> AppResult<Option<DropContent>> {
     if has_files(data) {
