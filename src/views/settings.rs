@@ -5,8 +5,8 @@ use crate::{
         item_icon_mapper::svg_icon,
         settings::{
             animation_settings::animation_settings, appearance_settings::appearance_settings,
-            keyboard_settings::keyboard_settings, update_banner::update_banner,
-            window_settings::window_settings,
+            keyboard_settings::keyboard_settings, search_settings::search_settings,
+            update_banner::update_banner, window_settings::window_settings,
         },
     },
     state::{settings::SettingsState, updates::UpdatesState},
@@ -185,6 +185,7 @@ pub fn settings_page(
         })
         .child(appearance_settings(state, cx))
         .child(animation_settings(state, cx))
+        .child(search_settings(state, cx))
         .child(window_settings(state, cx))
         .child(keyboard_settings(state, cx))
         .child(
