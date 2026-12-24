@@ -2,7 +2,9 @@ use gpui::{Context, KeyDownEvent, Window};
 
 use crate::{
     app::state::{Page, PeeHole},
-    platform::drag_n_drop::DragMode,
+    error::report_error,
+    models::settings::SearchAction,
+    platform::drag_n_drop::{DragMode, clipboard::copy_item},
 };
 
 impl PeeHole {
@@ -56,7 +58,7 @@ impl PeeHole {
 
                 self.selection.focus.focus(window, cx);
 
-                self.start_native_drag(id, DragMode::Keyboard, window, cx);
+                self.execute_search_action(id, window, cx);
 
                 cx.notify();
 
@@ -64,6 +66,47 @@ impl PeeHole {
             }
 
             _ => false,
+        }
+    }
+    fn execute_search_action(
+        &mut self,
+        id: uuid::Uuid,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(item) = self
+            .workspace
+            .active_session
+            .items
+            .iter()
+            .find(|item| item.id == id)
+            .cloned()
+        else {
+            return;
+        };
+
+        let action = self.settings.settings.search_actions.resolve(&item);
+
+        tracing::debug!(
+            item_id = %id,
+            action = ?action,
+            "Executing search action"
+        );
+
+        match action {
+            SearchAction::Open => {
+                self.open_item(id, cx);
+            }
+
+            SearchAction::Copy => {
+                if let Err(error) = copy_item(&item) {
+                    report_error("search.copy", &error);
+                }
+            }
+
+            SearchAction::Drag => {
+                self.start_native_drag(id, DragMode::Keyboard, window, cx);
+            }
         }
     }
 }

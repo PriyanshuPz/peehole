@@ -19,7 +19,26 @@ pub fn report_error(operation: &'static str, error: &AppError) {
                 "File system operation failed"
             );
         }
+        AppError::InvalidPublicKey(source)
+        | AppError::InvalidReleaseSignature(source)
+        | AppError::SignatureVerificationFailed(source) => {
+            tracing::error!(
+                operation,
+                code = error.code(),
+                source = %source,
+                "Release cryptographic verification failed"
+            );
+        }
 
+        AppError::InvalidChecksumManifest(source) => {
+            tracing::error!(
+                operation,
+                code = error.code(),
+                valid_up_to = source.valid_up_to(),
+                error_length = ?source.error_len(),
+                "Invalid checksum manifest encoding"
+            );
+        }
         AppError::Windows(source) => {
             tracing::error!(
                 operation,
@@ -39,7 +58,61 @@ pub fn report_error(operation: &'static str, error: &AppError) {
                 "Serialization failed"
             );
         }
+        AppError::InvalidAppVersion(source) => {
+            tracing::error!(
+                operation,
+                code = error.code(),
+                source = %source,
+                "Application version parsing failed"
+            );
+        }
 
+        AppError::InstallerLaunch(source) | AppError::CachedUpdateRead(source) => {
+            tracing::error!(
+                operation,
+                code = error.code(),
+                kind = ?source.kind(),
+                os_error = ?source.raw_os_error(),
+                "Installer operation failed"
+            );
+        }
+        AppError::DownloadRequest(source) => {
+            tracing::error!(
+                operation,
+                code = error.code(),
+                source = %source,
+                "Update download request failed"
+            );
+        }
+
+        AppError::IncompleteDownload { expected, received }
+        | AppError::DownloadSizeExceeded { expected, received } => {
+            tracing::error!(
+                operation,
+                code = error.code(),
+                expected_bytes = expected,
+                received_bytes = received,
+                "Update download size verification failed"
+            );
+        }
+
+        AppError::UpdateRequest(source) => {
+            tracing::error!(
+                operation,
+                code = error.code(),
+                source = %source,
+                "Update request failed"
+            );
+        }
+
+        AppError::InvalidReleaseResponse(source) => {
+            tracing::error!(
+                operation,
+                code = error.code(),
+                source = %source,
+                "Release response processing failed"
+            );
+        }
         _ => {
             tracing::error!(operation, code = error.code(), "Operation failed");
         }

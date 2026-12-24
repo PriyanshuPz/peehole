@@ -3,18 +3,29 @@ use gpui::{Context, FontWeight, IntoElement, div, prelude::*, px};
 use crate::{
     app::state::{Page, PeeHole},
     components::item_icon_mapper::svg_icon,
+    state::updates::UpdatesState,
     theme::PeeholeTheme,
     updater::state::UpdateState,
 };
 
-pub fn update_banner(status: &UpdateState, cx: &mut Context<PeeHole>) -> impl IntoElement + use<> {
+pub fn update_banner(
+    updates: &UpdatesState,
+    cx: &mut Context<PeeHole>,
+) -> impl IntoElement + use<> {
     let colors = PeeholeTheme::global(cx).colors;
+
+    let status = &updates.status;
+    let cancelling = updates.is_cancelled();
 
     let (icon, title, description, progress) = match status {
         UpdateState::Available(update) => (
             "arrow-up-circle",
             "Update available",
-            format!("PeeHole v{} is now available.", update.version),
+            if updates.is_installed() {
+                format!("PeeHole v{} is now available.", update.version,)
+            } else {
+                format!("PeeHole v{} is available on GitHub.", update.version,)
+            },
             None,
         ),
 
@@ -27,7 +38,11 @@ pub fn update_banner(status: &UpdateState, cx: &mut Context<PeeHole>) -> impl In
 
             (
                 "download",
-                "Downloading update",
+                if cancelling {
+                    "Cancelling download"
+                } else {
+                    "Downloading update"
+                },
                 format!(
                     "v{} · {:.1} / {:.1} MB · {:.0}%",
                     update.version,
@@ -41,19 +56,40 @@ pub fn update_banner(status: &UpdateState, cx: &mut Context<PeeHole>) -> impl In
 
         UpdateState::Verifying { update } => (
             "shield-check",
-            "Verifying update",
-            format!("Checking PeeHole v{}", update.version),
-            Some(1.0),
+            if cancelling {
+                "Cancelling verification"
+            } else {
+                "Verifying update"
+            },
+            if cancelling {
+                "Waiting for verification to stop.".to_string()
+            } else {
+                format!("Verifying PeeHole v{}.", update.version,)
+            },
+            status.progress(),
         ),
 
         UpdateState::ReadyToInstall { update, .. } => (
             "circle-check",
             "Update downloaded",
-            format!("PeeHole v{} is ready to install.", update.version),
+            if updates.is_installed() {
+                format!("PeeHole v{} is ready to install.", update.version,)
+            } else {
+                format!("PeeHole v{} requires manual installation.", update.version,)
+            },
             None,
         ),
 
-        _ => return div().into_any_element(),
+        UpdateState::Installing => (
+            "download",
+            "Installing update",
+            "Preparing and launching the installer.".to_string(),
+            None,
+        ),
+
+        UpdateState::Idle | UpdateState::Checking | UpdateState::UpToDate => {
+            return div().into_any_element();
+        }
     };
 
     div()

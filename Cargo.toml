@@ -1,6 +1,6 @@
 [package]
 name = "peehole"
-version = "0.2.6"
+version = "0.3.0"
 description = "A quick-access desktop shelf for files and text."
 authors = ["Priyanshu Verma"]
 repository = "https://github.com/priyanshupz/peehole"
@@ -73,9 +73,6 @@ winresource = "0.1.34"
 
 
 
-[dev-dependencies]
-tempfile = "3"
-criterion = "0.5"
 
 [profile.profiling]
 inherits = "release"

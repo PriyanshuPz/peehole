@@ -1,17 +1,18 @@
-# Changelog
+# Contributing
 
-Notable changes will be recorded here. Versions follow semantic versioning. See [GitHub Releases](https://github.com/priyanshupz/peehole/releases) for published release notes.
+Bug fixes, documentation improvements and useful feature proposals are welcome. For larger changes, open an issue first so we can agree on the scope.
 
-## Unreleased
+Fork the repository, create a branch, and follow the [development guide](docs/DEVELOPMENT.md). Keep changes focused and avoid unrelated formatting or refactoring. Add tests for changed logic where practical.
 
-### Added
-- Update availability checks and an About page.
-- Update availability banner in Settings.
-- Structured issue reporting and contribution documentation.
+Before opening a pull request, run:
 
-### Changed
-- Release packaging is being standardized around an installer, portable ZIP and SHA-256 manifest.
+```powershell
+cargo fmt --all -- --check
+cargo check --locked --all-targets --target x86_64-pc-windows-msvc
+cargo clippy --locked --all-targets --target x86_64-pc-windows-msvc -- -D warnings
+cargo test --locked --target x86_64-pc-windows-msvc
+```
 
-Automatic installer downloading and installation are not yet available.
+For UI changes, include screenshots and describe manual testing. For native Windows changes, describe the Windows version and interactions tested. Never commit personal workspace data, credentials, signing keys or generated distribution files.
 
-<!-- Move entries into a dated version section when the corresponding release is published. Verify each entry against the release commit. -->
+By contributing, you agree that your contribution is distributed under the repository's applicable license. Check LICENSE before submitting.

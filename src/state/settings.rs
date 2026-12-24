@@ -4,7 +4,7 @@ use crate::{
     error::{AppError, AppResult},
     models::{
         appearance::{AccentColor, AnimationSpeed, AppTheme},
-        settings::{Hotkey, Settings, UpdateSettings},
+        settings::{Hotkey, SearchAction, SearchTarget, Settings, UpdateSettings},
     },
     platform::{
         hotkey::{register_hotkey, unregister_hotkey},
@@ -105,6 +105,16 @@ impl SettingsState {
         }
     }
 
+    pub fn toggle_easter_eggs(&mut self) -> AppResult<()> {
+        self.settings.disable_easter_eggs = !self.settings.disable_easter_eggs;
+
+        tracing::debug!(
+            disabled = self.settings.disable_easter_eggs,
+            "Easter egg preference changed"
+        );
+
+        self.persist()
+    }
     // Persistence
 
     pub fn persist(&self) -> AppResult<()> {
@@ -314,5 +324,40 @@ impl SettingsState {
         );
 
         self.persist()
+    }
+
+    // Search settings
+
+    pub fn set_search_action(
+        &mut self,
+        target: SearchTarget,
+        action: SearchAction,
+    ) -> AppResult<()> {
+        let previous = self.settings.search_actions.get(target);
+
+        if previous == action {
+            return Ok(());
+        }
+
+        self.settings.search_actions.set(target, action);
+
+        if let Err(error) = self.persist() {
+            self.settings.search_actions.set(target, previous);
+
+            return Err(error);
+        }
+
+        tracing::debug!(
+            target = ?target,
+            previous = ?previous,
+            action = ?action,
+            "Search action changed"
+        );
+
+        Ok(())
+    }
+
+    pub fn search_action(&self, target: SearchTarget) -> SearchAction {
+        self.settings.search_actions.get(target)
     }
 }
