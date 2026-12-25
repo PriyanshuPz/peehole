@@ -1,6 +1,6 @@
 [package]
 name = "stow"
-version = "1.0.0-rc.1"
+version = "1.0.0-rc.2"
 description = "A lightweight desktop shelf for files and text."
 authors = ["Priyanshu Verma"]
 repository = "https://github.com/priyanshupz/stow"
