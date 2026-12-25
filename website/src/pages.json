@@ -1,0 +1,33 @@
+{
+  "downloads": {
+    "title": "Downloads · Stow",
+    "description": "Download Stow for Windows. Choose an installer or portable edition.",
+    "scripts": [
+      "banner.js",
+      "downloads.js"
+    ]
+  },
+  "index": {
+    "title": "Stow — A Desktop Shelf for Windows",
+    "description": "Stow is a lightweight desktop shelf for Windows. Keep files, folders and text snippets within reach with drag and drop, quick previews and keyboard shortcuts.",
+    "scripts": [
+      "banner.js",
+      "app.js",
+      "downloads.js"
+    ]
+  },
+  "privacy": {
+    "title": "Privacy Policy · Stow",
+    "description": "Learn how Stow handles your workspace and website data.",
+    "scripts": [
+      "banner.js"
+    ]
+  },
+  "terms": {
+    "title": "Terms of Use · Stow",
+    "description": "Terms of use for Stow and its website.",
+    "scripts": [
+      "banner.js"
+    ]
+  }
+}

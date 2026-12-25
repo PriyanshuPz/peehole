@@ -1,0 +1,43 @@
+<div class="release">
+  <b id="release-heading">Stow {{tag}}</b>
+  <span id="release-type">{{channel}}</span>
+  <time id="release-date">{{date}}</time>
+</div>
+
+<table class="packages">
+  <thead>
+    <tr>
+      <th>Windows x64</th>
+      <th>Size</th>
+      <th>Download</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Installer</td>
+      <td><span id="setup-size">{{installerSize}}</span></td>
+      <td>
+        [<a id="setup-link"
+          href="https://github.com/PriyanshuPz/stow/releases/download/{{tag}}/Stow-{{tag}}-windows-x64-setup.exe"
+          download>setup.exe</a>]
+      </td>
+    </tr>
+    <tr>
+      <td>Portable</td>
+      <td><span id="portable-size">{{portableSize}}</span></td>
+      <td>
+        [<a id="portable-link"
+          href="https://github.com/PriyanshuPz/stow/releases/download/{{tag}}/Stow-{{tag}}-windows-x64-portable.zip"
+          download>portable.zip</a>]
+      </td>
+    </tr>
+  </tbody>
+</table>
+<p class="links">
+  [<a id="checksum-link" class="button secondary"
+    href="https://github.com/PriyanshuPz/stow/releases/download/{{tag}}/SHA256SUMS.txt" download>checksums</a>]   [<a
+    id="signature-link" class="button secondary"
+    href="https://github.com/PriyanshuPz/stow/releases/download/{{tag}}/SHA256SUMS.sig" download>signature</a>]   [<a
+    id="notes-link" href="https://github.com/PriyanshuPz/stow/releases/tag/{{tag}}" target="_blank"
+    rel="noopener">release notes</a>]
+</p>

@@ -1,0 +1,125 @@
+<main>
+  <h1>Stow for Windows</h1>
+  <p>
+    Stow is a small floating shelf for files, folders and text snippets. Gather items
+    from several folders, then drag them into another application when you need them.
+    Your files stay in their original locations.
+  </p>
+
+  <h2>Featured release</h2>
+  {{release}}
+  <div class="duo">
+
+    <section id="features">
+
+      <h2>Features</h2>
+      <ul>
+        <li>Drag files and text in and out of the shelf.</li>
+        <li>Search by name or snippet content.</li>
+        <li>Preview a selection with Quick Look.</li>
+        <li>Pin the shelf above other windows or hide it in the system tray.</li>
+        <li>Keep your workspace locally between sessions.</li>
+      </ul>
+      <p>
+        Stow is written in <a href="https://www.rust-lang.org/">Rust</a> using GPUI and the Windows API.
+      </p>
+    </section>
+
+    <section id="demo">
+
+      <h2>Try the demo</h2>
+      <p>Search or click a sample item to preview it.</p>
+
+      <div class="shelf" aria-label="Illustrative Stow interface">
+        <div class="shelf-top">
+          <div class="shelf-brand"><img src="assets/stow.png" alt=""> Stow</div>
+          <div class="window-actions">_   □   ×</div>
+        </div>
+        <label class="search">
+          <span aria-hidden="true">Find</span>
+          <input id="shelf-search" placeholder="Search your workspace" autocomplete="off"
+            aria-label="Search demo workspace">
+        </label>
+        <div class="shelf-grid" id="shelf-grid">
+          <button class="item art-card" data-name="Cover.png" data-kind="Image"
+            data-body="A sample cover image saved to your workspace.">
+            <div class="sample-art">
+              <span>studio<br>notes.</span>
+              <div class="art-orbit"></div>
+            </div>
+            <span class="item-name">Cover.png</span>
+            <small>Image</small>
+          </button>
+          <button class="item text-card" data-name="Launch notes" data-kind="Text snippet"
+            data-body="Update release notes. Polish the landing page. Ship something good.">
+            <span class="text-icon">Aa</span>
+            <span class="snippet">Update release notes.<br>Polish the landing page.<br>Ship something good.</span>
+            <span class="item-name">Launch notes</span>
+          </button>
+          <button class="item document" data-name="Brief.pdf" data-kind="PDF document"
+            data-body="A sample project brief kept close at hand.">
+            <span class="file-icon">
+              <span>PDF</span>
+            </span>
+            <span class="item-name">Brief.pdf</span>
+            <small>Document</small>
+          </button>
+          <button class="item folder" data-name="Assets" data-kind="Folder"
+            data-body="A reference to a local project folder. Your original files stay in place.">
+            <span class="folder-icon"></span>
+            <span class="item-name">Assets</span>
+            <small>Folder</small>
+          </button>
+        </div>
+        <div id="empty" hidden>No matching items.</div>
+        <div class="shelf-foot">
+          <span id="count">4 items</span>
+          <span><kbd>Space</kbd> Preview</span>
+        </div>
+        <div id="preview" class="preview" hidden>
+          <div class="preview-head">
+            <span>Quick Look · demo</span>
+            <button id="close-preview" aria-label="Close preview">×</button>
+          </div>
+
+          <h3 id="preview-title"></h3>
+          <p id="preview-content"></p>
+          <small id="preview-kind"></small>
+        </div>
+      </div>
+      <small>Interactive illustration of the desktop shelf.</small>
+    </section>
+  </div>
+
+  <section id="guide">
+
+    <h2>Keyboard shortcuts</h2>
+
+    <table>
+      <tr>
+        <th>Keys</th>
+        <th>Action</th>
+      </tr>
+      <tr>
+        <td>Ctrl + Shift + Space</td>
+        <td>Show or hide Stow (configurable)</td>
+      </tr>
+      <tr>
+        <td>Ctrl + F</td>
+        <td>Search the workspace</td>
+      </tr>
+      <tr>
+        <td>Tab / Shift + Tab</td>
+        <td>Select the next or previous item</td>
+      </tr>
+      <tr>
+        <td>Space</td>
+        <td>Preview the selected item</td>
+      </tr>
+      <tr>
+        <td>Enter</td>
+        <td>Open, copy or start dragging, according to your settings</td>
+      </tr>
+    </table>
+  </section>
+</main>

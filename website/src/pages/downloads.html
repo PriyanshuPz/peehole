@@ -1,0 +1,39 @@
+<main>
+  <h1>Download Stow</h1>
+  <p>
+    Choose the installer for a regular Windows installation or the portable archive to
+    run Stow from a folder.
+  </p>
+  <label>Version <select id="version-select" disabled><option>{{tag}}</option></select></label>
+  {{release}}
+  <p id="release-status" role="status">Checking for newer releases…</p>
+
+  <h2>Installation</h2>
+  <p>
+    <b>Installer.</b> Run the downloaded setup file and follow the instructions. Open
+    Stow from the Start menu.
+  </p>
+  <p>
+    <b>Portable.</b> Extract the archive before running <code>Stow.exe</code>. Keep
+    the extracted files together.
+  </p>
+
+  <h2 id="verify">Verify a download</h2>
+  <p>
+    Download the checksums above. Open PowerShell in your downloads folder and run the
+    following command, replacing the example name with your downloaded filename.
+  </p>
+  <pre>Get-FileHash -Algorithm SHA256 -Path .\setup.exe</pre>
+  <p>
+    Compare the result with the entry for your file in <code>SHA256SUMS.txt</code>. If
+    the values differ, discard the file. The signature link provides the detached
+    Ed25519 signature for the checksum list.
+  </p>
+
+  <h2>Support</h2>
+  <p>
+    Report installation problems in the <a
+      href="https://github.com/PriyanshuPz/stow/issues"
+    >bug tracker</a>. Include your Windows version and the Stow release you tried.
+  </p>
+</main>

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#112f59">
+  <meta name="description" content="{{description}}">
+  {{social}}
+  <link rel="icon" href="assets/stow.png" type="image/png">
+  <link rel="stylesheet" href="styles.css">
+  <title>{{title}}</title>
+
+  <meta name="description" content="{{description}}">
+  <meta name="author" content="P8labs">
+  <meta name="robots" content="index, follow">
+
+  <link rel="canonical" href="{{canonical}}">
+
+  <meta property="og:title" content="{{title}}">
+  <meta property="og:description" content="{{description}}">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{{canonical}}">
+  <meta property="og:site_name" content="Stow">
+  <meta property="og:image" content="https://stow.p8labs.in/assets/social.png">
+
+  <meta name="twitter:card" content="summary_large_image">
+
+  <script type="application/ld+json">
+  {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "Stow",
+      "description": "A lightweight desktop shelf for Windows.",
+      "operatingSystem": "Windows",
+      "applicationCategory": "UtilitiesApplication",
+      "softwareVersion": "1.0.0-rc.1",
+      "url": "https://stow.p8labs.in/",
+      "downloadUrl": "https://stow.p8labs.in/downloads.html",
+      "author": {
+          "@type": "Person",
+          "name": "Priyanshu Verma"
+      },
+      "publisher": {
+          "@type": "Organization",
+          "name": "P8labs",
+          "url": "https://p8labs.in"
+      }
+  }
+  </script>
+</head>
+
+<body>
+  {{header}}
+  {{nav}}
+  <div class="layout">
+    {{aside}}
+    {{content}}
+  </div>
+  {{footer}}
+  {{scripts}}
+</body>
+
+</html>
