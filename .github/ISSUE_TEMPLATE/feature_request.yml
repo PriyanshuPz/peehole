@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest an improvement to PeeHole
+description: Suggest an improvement to Stow
 title: "[Feature]: "
 labels:
   - enhancement
@@ -17,7 +17,7 @@ body:
     id: solution
     attributes:
       label: Suggested solution
-      description: How should PeeHole handle this?
+      description: How should Stow handle this?
     validations:
       required: true
 

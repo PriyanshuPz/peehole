@@ -1,4 +1,4 @@
-use crate::app::state::PeeHole;
+use crate::app::state::Stow;
 use crate::{
     models::{
         context_menu::{ContextMenuAction, ContextMenuState, ContextMenuTarget},
@@ -9,7 +9,7 @@ use crate::{
 use gpui::{ClipboardItem, Context, Pixels, Point, Window};
 use uuid::Uuid;
 
-impl PeeHole {
+impl Stow {
     pub fn open_item_context_menu(
         &mut self,
         id: Uuid,

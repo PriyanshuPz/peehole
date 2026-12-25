@@ -1,4 +1,4 @@
-pub const APP_NAME: &str = "PeeHole";
+pub const APP_NAME: &str = "Stow";
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 // Temporary, for testing only.
 // pub const APP_PUBLISHER: &str = "P8labs";

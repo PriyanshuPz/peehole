@@ -20,15 +20,15 @@ if ($LASTEXITCODE -ne 0) {
 $Metadata = $Metadata | ConvertFrom-Json
 
 $Package = $Metadata.packages |
-    Where-Object { $_.name -eq "peehole" } |
+    Where-Object { $_.name -eq "stow" } |
     Select-Object -First 1
 
 if (-not $Package) {
-    throw "PeeHole package not found"
+    throw "Stow package not found"
 }
 
 $Version = $Package.version
-$ReleaseName = "PeeHole-v$Version-windows-x64"
+$ReleaseName = "Stow-v$Version-windows-x64"
 
 # Distribution paths
 $Dist = Join-Path $Root "dist"
@@ -38,10 +38,10 @@ $ZipPath = Join-Path $Dist "$ReleaseName-portable.zip"
 $InstallerPath = Join-Path $Dist "$ReleaseName-setup.exe"
 $ChecksumPath = Join-Path $Dist "SHA256SUMS.txt"
 
-$InstallerScript = Join-Path $Root "installer\peehole.iss"
+$InstallerScript = Join-Path $Root "installer\setup.iss"
 
 Write-Host ""
-Write-Host "Packaging PeeHole v$Version" -ForegroundColor Cyan
+Write-Host "Packaging Stow v$Version" -ForegroundColor Cyan
 Write-Host "Target: $Target"
 Write-Host ""
 
@@ -77,7 +77,7 @@ Write-Host "Using Inno Setup: $ISCCPath"
 
 # Build production executable
 if (-not $SkipBuild) {
-    Write-Host "`nBuilding PeeHole..." -ForegroundColor Cyan
+    Write-Host "`nBuilding Stow..." -ForegroundColor Cyan
 
     cargo build --release --locked --target $Target
 
@@ -91,7 +91,7 @@ if (-not $SkipBuild) {
 # Locate executable using Cargo's target directory
 $Exe = Join-Path `
     $Metadata.target_directory `
-    "$Target\release\peehole.exe"
+    "$Target\release\stow.exe"
 
 if (-not (Test-Path $Exe -PathType Leaf)) {
     throw "Executable not found: $Exe"
@@ -115,7 +115,7 @@ New-Item `
     Out-Null
 
 # Stage executable
-Copy-Item $Exe (Join-Path $Portable "PeeHole.exe")
+Copy-Item $Exe (Join-Path $Portable "Stow.exe")
 
 # Include documentation and licenses
 $Documentation = @(

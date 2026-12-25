@@ -10,7 +10,7 @@ use chrono::Utc;
 use directories::ProjectDirs;
 
 pub fn crashes_directory() -> std::io::Result<PathBuf> {
-    let dirs = ProjectDirs::from("in", "P8labs", "Peehole")
+    let dirs = ProjectDirs::from("in", "P8labs", "Stow")
         .ok_or_else(|| std::io::Error::other("Application data directory unavailable"))?;
 
     let directory = dirs.data_local_dir().join("crashes");
@@ -43,7 +43,7 @@ pub fn init_panic_hook() {
         let backtrace = Backtrace::force_capture();
 
         let report = format!(
-            "PeeHole crash report\n\
+            "Stow crash report\n\
              Version: {}\n\
              Timestamp: {}\n\
              Architecture: {}\n\

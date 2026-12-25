@@ -18,7 +18,7 @@ pub enum Page {
     Diagnostics,
 }
 
-pub struct PeeHole {
+pub struct Stow {
     pub christmas: ChristmasState,
 
     pub current_page: Page,
@@ -39,7 +39,7 @@ pub struct PeeHole {
     pub native_event_task: Option<gpui::Task<()>>,
 }
 
-impl PeeHole {
+impl Stow {
     pub fn new(cx: &App, settings: Settings, workspace: Workspace) -> Self {
         tracing::debug!(
             item_count = workspace.active_session.items.len(),

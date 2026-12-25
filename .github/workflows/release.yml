@@ -1,4 +1,4 @@
-name: Release PeeHole
+name: Release Stow
 
 on:
   push:
@@ -41,7 +41,7 @@ jobs:
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
         with:
-          prefix-key: peehole-v1
+          prefix-key: stow-v1
           shared-key: windows-x64
           key: release
           cache-targets: true
@@ -62,11 +62,11 @@ jobs:
           }
 
           $Package = $Metadata.packages |
-            Where-Object { $_.name -eq "peehole" } |
+            Where-Object { $_.name -eq "stow" } |
             Select-Object -First 1
 
           if (-not $Package) {
-            throw "PeeHole package not found"
+            throw "Stow package not found"
           }
 
           $ExpectedTag = "v$($Package.version)"
@@ -173,8 +173,8 @@ jobs:
           $Version = $env:GITHUB_REF_NAME
 
           $ExpectedFiles = @(
-            "dist/PeeHole-$Version-windows-x64-setup.exe",
-            "dist/PeeHole-$Version-windows-x64-portable.zip",
+            "dist/Stow-$Version-windows-x64-setup.exe",
+            "dist/Stow-$Version-windows-x64-portable.zip",
             "dist/SHA256SUMS.txt",
             "dist/SHA256SUMS.sig"
           )
@@ -194,10 +194,10 @@ jobs:
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: PeeHole-${{ github.ref_name }}-windows-x64
+          name: Stow-${{ github.ref_name }}-windows-x64
           path: |
-            dist/PeeHole-${{ github.ref_name }}-windows-x64-setup.exe
-            dist/PeeHole-${{ github.ref_name }}-windows-x64-portable.zip
+            dist/Stow-${{ github.ref_name }}-windows-x64-setup.exe
+            dist/Stow-${{ github.ref_name }}-windows-x64-portable.zip
             dist/SHA256SUMS.txt
             dist/SHA256SUMS.sig
           if-no-files-found: error
@@ -220,7 +220,7 @@ jobs:
       - name: Download build artifacts
         uses: actions/download-artifact@v8
         with:
-          name: PeeHole-${{ github.ref_name }}-windows-x64
+          name: Stow-${{ github.ref_name }}-windows-x64
           path: dist
 
       - name: Verify release signature
@@ -240,13 +240,13 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: PeeHole ${{ github.ref_name }}
+          name: Stow ${{ github.ref_name }}
           generate_release_notes: true
           draft: false
           prerelease: ${{ contains(github.ref_name, '-') }}
           fail_on_unmatched_files: true
           files: |
-            dist/PeeHole-${{ github.ref_name }}-windows-x64-setup.exe
-            dist/PeeHole-${{ github.ref_name }}-windows-x64-portable.zip
+            dist/Stow-${{ github.ref_name }}-windows-x64-setup.exe
+            dist/Stow-${{ github.ref_name }}-windows-x64-portable.zip
             dist/SHA256SUMS.txt
             dist/SHA256SUMS.sig

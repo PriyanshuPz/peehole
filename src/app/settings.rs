@@ -1,7 +1,7 @@
 use gpui::{Context, Window};
 
 use crate::{
-    app::state::PeeHole,
+    app::state::Stow,
     error::{AppResult, report_error},
     models::{
         appearance::{AccentColor, AnimationSpeed, AppTheme},
@@ -10,7 +10,7 @@ use crate::{
     state::settings::SettingToggle,
 };
 
-impl PeeHole {
+impl Stow {
     fn handle_settings_result(
         &mut self,
         operation: &'static str,

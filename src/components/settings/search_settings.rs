@@ -4,11 +4,11 @@ use gpui::{
 };
 
 use crate::{
-    app::state::PeeHole,
+    app::state::Stow,
     components::{item_icon_mapper::svg_icon, section::section, separator::separator},
     models::settings::{SearchAction, SearchTarget},
     state::settings::SettingsState,
-    theme::PeeholeTheme,
+    theme::StowTheme,
 };
 
 const ROW_PADDING: f32 = 10.0;
@@ -26,9 +26,9 @@ fn action_option(
     action: SearchAction,
     index: usize,
     selected: bool,
-    cx: &mut Context<PeeHole>,
+    cx: &mut Context<Stow>,
 ) -> impl IntoElement + use<> {
-    let colors = PeeholeTheme::global(cx).colors;
+    let colors = StowTheme::global(cx).colors;
 
     let label = match action {
         SearchAction::Open => "Open",
@@ -87,9 +87,9 @@ fn action_row(
     title: &'static str,
     description: &'static str,
     selected: SearchAction,
-    cx: &mut Context<PeeHole>,
+    cx: &mut Context<Stow>,
 ) -> impl IntoElement + use<> {
-    let colors = PeeholeTheme::global(cx).colors;
+    let colors = StowTheme::global(cx).colors;
 
     div()
         .w_full()
@@ -123,11 +123,8 @@ fn action_row(
         )
 }
 
-pub fn search_settings(
-    state: &SettingsState,
-    cx: &mut Context<PeeHole>,
-) -> impl IntoElement + use<> {
-    let colors = PeeholeTheme::global(cx).colors;
+pub fn search_settings(state: &SettingsState, cx: &mut Context<Stow>) -> impl IntoElement + use<> {
+    let colors = StowTheme::global(cx).colors;
 
     section(
         "SEARCH ACTIONS",

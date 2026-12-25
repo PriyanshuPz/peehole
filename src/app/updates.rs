@@ -7,7 +7,7 @@ use std::{
 };
 
 use crate::{
-    app::state::PeeHole,
+    app::state::Stow,
     error::{AppError, AppResult, report_error},
     storage::{save_settings, save_workspace},
     updater::{
@@ -19,16 +19,16 @@ use crate::{
     },
 };
 
-const REPOSITORY_URL: &str = "https://github.com/priyanshupz/peehole";
+const REPOSITORY_URL: &str = "https://github.com/priyanshupz/stow";
 
-const RELEASES_URL: &str = "https://github.com/priyanshupz/peehole/releases";
+const RELEASES_URL: &str = "https://github.com/priyanshupz/stow/releases";
 
 const BUG_REPORT_URL: &str =
-    "https://github.com/priyanshupz/peehole/issues/new?template=bug_report.yml";
+    "https://github.com/priyanshupz/stow/issues/new?template=bug_report.yml";
 
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(100);
 
-impl PeeHole {
+impl Stow {
     pub fn check_updates(&mut self, cx: &mut Context<Self>) {
         if !self.updates.status.can_check() {
             return;
@@ -208,7 +208,7 @@ impl PeeHole {
         let worker_cancellation = cancellation.clone();
 
         let worker = thread::Builder::new()
-            .name("peehole-updater".into())
+            .name("stow-updater".into())
             .spawn(move || {
                 let result = download_installer(&worker_update, &worker_cancellation, |event| {
                     // Progress is advisory. Recover the

@@ -4,14 +4,14 @@ use gpui::{
 };
 
 use crate::{
-    app::state::PeeHole,
+    app::state::Stow,
     components::{
         item_icon_mapper::svg_icon, section::section, separator::separator,
         settings::toggle_row::toggle_row,
     },
     models::settings::Hotkey,
     state::settings::SettingsState,
-    theme::PeeholeTheme,
+    theme::StowTheme,
 };
 const ROW_PADDING: f32 = 10.0;
 
@@ -19,9 +19,9 @@ fn hotkey_option(
     hotkey: Hotkey,
     index: usize,
     selected: bool,
-    cx: &mut Context<PeeHole>,
+    cx: &mut Context<Stow>,
 ) -> impl IntoElement + use<> {
-    let colors = PeeholeTheme::global(cx).colors;
+    let colors = StowTheme::global(cx).colors;
 
     let keys: &[&str] = match hotkey {
         Hotkey::CtrlShiftSpace => &["Ctrl", "Shift", "Space"],
@@ -80,9 +80,9 @@ fn hotkey_option(
 
 pub fn keyboard_settings(
     state: &SettingsState,
-    cx: &mut Context<PeeHole>,
+    cx: &mut Context<Stow>,
 ) -> impl IntoElement + use<> {
-    let colors = PeeholeTheme::global(cx).colors;
+    let colors = StowTheme::global(cx).colors;
     let settings = &state.settings;
 
     let registered = state.hotkey_registered;
@@ -103,7 +103,7 @@ pub fn keyboard_settings(
             .child(toggle_row(
                 "hotkey-enabled",
                 "Global hotkey",
-                "Show or hide Peehole from anywhere.",
+                "Show or hide Stow from anywhere.",
                 settings.hotkey_enabled,
                 |this, window, cx| {
                     this.toggle_hotkey(window, cx);
@@ -123,7 +123,7 @@ pub fn keyboard_settings(
                             div()
                                 .text_sm()
                                 .text_color(colors.foreground)
-                                .child("Toggle Peehole"),
+                                .child("Toggle Stow"),
                         )
                         .children(Hotkey::ALL.into_iter().enumerate().map(|(index, hotkey)| {
                             hotkey_option(hotkey, index, settings.hotkey == hotkey, cx)

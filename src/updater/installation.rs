@@ -8,9 +8,9 @@ use winreg::{RegKey, enums::HKEY_CURRENT_USER};
 
 use crate::error::{AppError, AppResult};
 
-const INSTALL_REGISTRY_KEY: &str = r"Software\P8labs\PeeHole";
+const INSTALL_REGISTRY_KEY: &str = r"Software\P8labs\Stow";
 const INSTALL_PATH_VALUE: &str = "InstallPath";
-const EXECUTABLE_NAME: &str = "PeeHole.exe";
+const EXECUTABLE_NAME: &str = "Stow.exe";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum InstallationType {

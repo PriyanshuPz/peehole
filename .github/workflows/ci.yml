@@ -39,7 +39,7 @@ jobs:
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
         with:
-          prefix-key: peehole-v1
+          prefix-key: stow-v1
           shared-key: windows-x64
           key: debug
           cache-targets: true

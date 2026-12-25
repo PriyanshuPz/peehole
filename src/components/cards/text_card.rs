@@ -1,7 +1,7 @@
 use gpui::{Context, div, prelude::*, px};
 
 use crate::{
-    app::state::PeeHole, components::item_card::item_card, models::item::Item, theme::PeeholeTheme,
+    app::state::Stow, components::item_card::item_card, models::item::Item, theme::StowTheme,
 };
 
 pub fn text_card(
@@ -9,9 +9,9 @@ pub fn text_card(
     text: &str,
     selected: bool,
     preview_limit: usize,
-    cx: &mut Context<PeeHole>,
+    cx: &mut Context<Stow>,
 ) -> gpui::Stateful<gpui::Div> {
-    let colors = PeeholeTheme::global(cx).colors;
+    let colors = StowTheme::global(cx).colors;
 
     let count = text.chars().count();
 

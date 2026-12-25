@@ -1,4 +1,4 @@
-# Releasing PeeHole
+# Releasing Stow
 
 Releases are triggered by Git tags matching `v*`. The tag must match the Cargo package version exactly. A version with a prerelease suffix, such as `0.3.0-rc.1`, is published as a prerelease.
 
@@ -19,7 +19,7 @@ Verify the installer, portable ZIP and SHA256SUMS.txt in dist. Test fresh instal
 Example for version 0.3.0 (replace with the actual version):
 
 ```powershell
-git tag -a v0.3.0 -m "PeeHole v0.3.0"
+git tag -a v0.3.0 -m "Stow v0.3.0"
 git push origin v0.3.0
 ```
 
@@ -27,8 +27,8 @@ The release workflow validates, builds, packages, verifies checksums and publish
 
 Expected assets:
 
-- PeeHole-v0.3.0-windows-x64-setup.exe
-- PeeHole-v0.3.0-windows-x64-portable.zip
+- Stow-v0.3.0-windows-x64-setup.exe
+- Stow-v0.3.0-windows-x64-portable.zip
 - SHA256SUMS.txt
 
 Signing and trusted update verification must be established before enabling automatic installer execution. If signing is introduced, generate checksums after signing.

@@ -36,7 +36,7 @@ fn validate_version(current: &Version, target: &Version) -> AppResult<()> {
 }
 
 fn validate_installer_filename(path: &Path, version: &Version) -> AppResult<()> {
-    let expected = format!("PeeHole-v{version}-windows-x64-setup.exe");
+    let expected = format!("Stow-v{version}-windows-x64-setup.exe");
 
     let filename = path
         .file_name()

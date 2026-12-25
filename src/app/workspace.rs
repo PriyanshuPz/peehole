@@ -4,14 +4,14 @@ use gpui::Context;
 use uuid::Uuid;
 
 use crate::{
-    app::state::PeeHole,
+    app::state::Stow,
     error::{AppError, AppResult, report_error},
     models::item::{Item, ItemContent, ItemPreview},
     platform::thumbnails::load_thumbnail,
     storage::save_workspace,
 };
 
-impl PeeHole {
+impl Stow {
     pub(super) fn add_files(&mut self, paths: Vec<PathBuf>, cx: &mut Context<Self>) {
         let items = &mut self.workspace.active_session.items;
         let mut added = 0;
@@ -157,7 +157,7 @@ impl PeeHole {
             }
 
             ItemContent::Text { text } => {
-                let path = std::env::temp_dir().join(format!("peehole-{id}.txt"));
+                let path = std::env::temp_dir().join(format!("stow-{id}.txt"));
 
                 fs::write(&path, text)?;
                 open::that_detached(&path)?;

@@ -5,7 +5,7 @@ use gpui::{Context, IntoElement, div, prelude::*, px};
 use uuid::Uuid;
 
 use crate::{
-    app::state::PeeHole, components::list_card::list_card, models::item::Item,
+    app::state::Stow, components::list_card::list_card, models::item::Item,
     state::editor::EditorState,
 };
 
@@ -15,7 +15,7 @@ pub fn list_view(
     items: &[&Item],
     selected_items: &HashSet<Uuid>,
     editor: &EditorState,
-    cx: &mut Context<PeeHole>,
+    cx: &mut Context<Stow>,
 ) -> impl IntoElement + use<> {
     div()
         .id("list-view")

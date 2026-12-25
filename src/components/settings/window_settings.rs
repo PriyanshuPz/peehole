@@ -1,10 +1,10 @@
 use gpui::{Context, IntoElement, ParentElement, Styled, div, prelude::FluentBuilder};
 
 use crate::{
-    app::state::PeeHole,
+    app::state::Stow,
     components::{section::section, separator::separator, settings::toggle_row::toggle_row},
     state::settings::{SettingToggle, SettingsState},
-    theme::PeeholeTheme,
+    theme::StowTheme,
 };
 
 struct ToggleDefinition {
@@ -18,7 +18,7 @@ const WINDOW_SETTINGS: &[ToggleDefinition] = &[
     ToggleDefinition {
         id: "default-pin",
         title: "Always on top by default",
-        description: "Keep Peehole above other windows on startup.",
+        description: "Keep Stow above other windows on startup.",
         setting: SettingToggle::DefaultPin,
     },
     ToggleDefinition {
@@ -41,11 +41,8 @@ const WINDOW_SETTINGS: &[ToggleDefinition] = &[
     },
 ];
 
-pub fn window_settings(
-    state: &SettingsState,
-    cx: &mut Context<PeeHole>,
-) -> impl IntoElement + use<> {
-    let colors = PeeholeTheme::global(cx).colors;
+pub fn window_settings(state: &SettingsState, cx: &mut Context<Stow>) -> impl IntoElement + use<> {
+    let colors = StowTheme::global(cx).colors;
 
     section(
         "WINDOW",

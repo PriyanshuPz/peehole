@@ -2,12 +2,12 @@ use gpui::Context;
 use uuid::Uuid;
 
 use crate::{
-    app::state::PeeHole,
+    app::state::Stow,
     error::{AppError, report_error},
     models::toast::Toast,
 };
 
-impl PeeHole {
+impl Stow {
     pub fn show_toast(&mut self, toast: Toast, cx: &mut Context<Self>) {
         let id = toast.id;
         let persistent = toast.persistent;

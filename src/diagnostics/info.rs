@@ -32,7 +32,7 @@ impl DiagnosticInfo {
 
     pub fn summary(&self) -> String {
         format!(
-            "PeeHole {}\n\
+            "Stow {}\n\
              Platform: {}\n\
              Architecture: {}\n\
              Build: {}",

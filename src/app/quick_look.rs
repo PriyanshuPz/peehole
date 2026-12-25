@@ -5,12 +5,12 @@ use gpui::{
 use uuid::Uuid;
 
 use crate::{
-    app::state::{Page, PeeHole},
+    app::state::{Page, Stow},
     error::AppError,
     views::quick_look::QuickLook,
 };
 
-impl PeeHole {
+impl Stow {
     pub fn open_quick_look(&mut self, id: Uuid, cx: &mut Context<Self>) {
         if self.current_page != Page::Home || self.quick_look_opening {
             return;

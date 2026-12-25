@@ -29,8 +29,8 @@ const MANIFEST_FILENAME: &str = "SHA256SUMS.txt";
 const SIGNATURE_FILENAME: &str = "SHA256SUMS.sig";
 
 const ALLOWED_PREFIXES: &[&str] = &[
-    "https://github.com/priyanshupz/peehole/releases/download/",
-    "https://github.com/p8labs/peehole/releases/download/",
+    "https://github.com/priyanshupz/stow/releases/download/",
+    "https://github.com/p8labs/stow/releases/download/",
 ];
 
 #[derive(Debug, Clone)]
@@ -40,13 +40,8 @@ pub enum DownloadEvent {
     Verifying,
 }
 
-// ---------------------------------------------------------
-// Download directory
-// ---------------------------------------------------------
-
 fn update_directory() -> AppResult<PathBuf> {
-    let dirs =
-        ProjectDirs::from("in", "P8labs", "Peehole").ok_or(AppError::DirectoryUnavailable)?;
+    let dirs = ProjectDirs::from("in", "P8labs", "Stow").ok_or(AppError::DirectoryUnavailable)?;
 
     let directory = dirs.cache_dir().join("updates");
 
@@ -54,10 +49,6 @@ fn update_directory() -> AppResult<PathBuf> {
 
     Ok(directory)
 }
-
-// ---------------------------------------------------------
-// Network
-// ---------------------------------------------------------
 
 fn create_agent() -> ureq::Agent {
     let config = ureq::Agent::config_builder()
@@ -97,7 +88,7 @@ fn request_asset(
         .get(&asset.browser_download_url)
         .header(
             "User-Agent",
-            concat!("PeeHole-Updater/", env!("CARGO_PKG_VERSION")),
+            concat!("Stow-Updater/", env!("CARGO_PKG_VERSION")),
         )
         .header("Accept-Encoding", "identity")
         .call()
@@ -320,7 +311,7 @@ pub fn download_installer(
 ) -> AppResult<PathBuf> {
     check_cancelled(cancelled)?;
 
-    let filename = format!("PeeHole-v{}-windows-x64-setup.exe", update.version,);
+    let filename = format!("Stow-v{}-windows-x64-setup.exe", update.version,);
 
     let asset = &update.installer;
 

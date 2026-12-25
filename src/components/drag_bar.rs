@@ -1,7 +1,7 @@
 use crate::{
-    app::state::{Page, PeeHole},
+    app::state::{Page, Stow},
     platform::window::{hide_window, start_window_drag},
-    theme::{PeeholeTheme, colors::ThemeColors},
+    theme::{StowTheme, colors::ThemeColors},
 };
 
 use gpui::{
@@ -13,9 +13,9 @@ pub fn drag_bar(
     is_pinned: bool,
     current_page: Page,
     has_update: bool,
-    cx: &mut Context<PeeHole>,
+    cx: &mut Context<Stow>,
 ) -> impl IntoElement + use<> {
-    let colors = PeeholeTheme::global(cx).colors;
+    let colors = StowTheme::global(cx).colors;
     let settings_active = matches!(
         current_page,
         Page::Settings | Page::About | Page::Diagnostics

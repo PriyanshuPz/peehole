@@ -4529,37 +4529,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "peehole"
-version = "0.4.0"
-dependencies = [
- "anyhow",
- "chrono",
- "directories",
- "ed25519-dalek",
- "gpui-component",
- "gpui-pre",
- "gpui-pre-platform",
- "image",
- "open",
- "raw-window-handle",
- "rust-embed",
- "semver",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "thiserror 2.0.21",
- "tracing",
- "tracing-appender",
- "tracing-subscriber",
- "ureq",
- "uuid",
- "windows 0.101.0",
- "windows-core 0.101.0",
- "winreg 0.55.0",
- "winresource",
-]
-
-[[package]]
 name = "percent-encoding"
 version = "2.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5903,6 +5872,37 @@ name = "static_assertions"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
+
+[[package]]
+name = "stow"
+version = "0.4.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "directories",
+ "ed25519-dalek",
+ "gpui-component",
+ "gpui-pre",
+ "gpui-pre-platform",
+ "image",
+ "open",
+ "raw-window-handle",
+ "rust-embed",
+ "semver",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "thiserror 2.0.21",
+ "tracing",
+ "tracing-appender",
+ "tracing-subscriber",
+ "ureq",
+ "uuid",
+ "windows 0.101.0",
+ "windows-core 0.101.0",
+ "winreg 0.55.0",
+ "winresource",
+]
 
 [[package]]
 name = "str_indices"

@@ -14,7 +14,7 @@ use crate::{
 use colors::ThemeColors;
 use presets::resolve_colors;
 
-pub struct PeeholeTheme {
+pub struct StowTheme {
     pub colors: ThemeColors,
     pub appearance: AppearanceSettings,
     pub resolved_theme: AppTheme,
@@ -22,9 +22,9 @@ pub struct PeeholeTheme {
     pub animations_enabled: bool,
 }
 
-impl Global for PeeholeTheme {}
+impl Global for StowTheme {}
 
-impl PeeholeTheme {
+impl StowTheme {
     pub fn global(cx: &App) -> &Self {
         cx.global::<Self>()
     }

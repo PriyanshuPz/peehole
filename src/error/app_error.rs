@@ -497,7 +497,7 @@ impl AppError {
             Self::WindowHandleUnavailable => "Could not access the application window.",
 
             Self::UnsupportedWindowHandle => "The native window type is unsupported.",
-            Self::WindowInitialization => "PeeHole could not initialize its window.",
+            Self::WindowInitialization => "Stow could not initialize its window.",
             Self::TrayUnavailable => "The system tray is unavailable.",
 
             Self::HotkeyRestore => "The previous shortcut could not be restored.",
@@ -505,7 +505,7 @@ impl AppError {
             Self::WindowPinQuery => "Could not determine the window pin state.",
 
             Self::WindowPinChange => "Could not change the window pin state.",
-            Self::WindowCreation => "PeeHole could not create its window.",
+            Self::WindowCreation => "Stow could not create its window.",
             Self::Io(error) => match error.kind() {
                 io::ErrorKind::PermissionDenied => "Permission denied.",
                 io::ErrorKind::NotFound => "The requested file could not be found.",

@@ -1,6 +1,6 @@
 use crate::{
     animation::ease_out,
-    app::state::{Page, PeeHole},
+    app::state::{Page, Stow},
     components::{
         item_icon_mapper::svg_icon,
         settings::{
@@ -10,13 +10,13 @@ use crate::{
         },
     },
     state::{settings::SettingsState, updates::UpdatesState},
-    theme::{PeeholeTheme, colors::ThemeColors},
+    theme::{StowTheme, colors::ThemeColors},
 };
 
 use gpui::{Animation, AnimationExt, Context, IntoElement, div, prelude::*, px};
 
-fn settings_header(cx: &mut Context<PeeHole>) -> impl IntoElement + use<> {
-    let colors = PeeholeTheme::global(cx).colors;
+fn settings_header(cx: &mut Context<Stow>) -> impl IntoElement + use<> {
+    let colors = StowTheme::global(cx).colors;
 
     div()
         .w_full()
@@ -55,7 +55,7 @@ fn settings_header(cx: &mut Context<PeeHole>) -> impl IntoElement + use<> {
         )
 }
 
-fn diagnostics_row(colors: ThemeColors, cx: &mut Context<PeeHole>) -> impl IntoElement + use<> {
+fn diagnostics_row(colors: ThemeColors, cx: &mut Context<Stow>) -> impl IntoElement + use<> {
     div()
         .id("settings-diagnostics")
         .w_full()
@@ -105,7 +105,7 @@ fn diagnostics_row(colors: ThemeColors, cx: &mut Context<PeeHole>) -> impl IntoE
         }))
 }
 
-fn settings_footer(colors: ThemeColors, cx: &mut Context<PeeHole>) -> impl IntoElement + use<> {
+fn settings_footer(colors: ThemeColors, cx: &mut Context<Stow>) -> impl IntoElement + use<> {
     div()
         .id("settings-about")
         .w_full()
@@ -134,7 +134,7 @@ fn settings_footer(colors: ThemeColors, cx: &mut Context<PeeHole>) -> impl IntoE
                         .text_sm()
                         .font_weight(gpui::FontWeight::MEDIUM)
                         .text_color(colors.foreground)
-                        .child("About PeeHole"),
+                        .child("About Stow"),
                 )
                 .child(
                     div()
@@ -163,9 +163,9 @@ fn settings_footer(colors: ThemeColors, cx: &mut Context<PeeHole>) -> impl IntoE
 pub fn settings_page(
     state: &SettingsState,
     updates: &UpdatesState,
-    cx: &mut Context<PeeHole>,
+    cx: &mut Context<Stow>,
 ) -> impl IntoElement + use<> {
-    let theme = PeeholeTheme::global(cx);
+    let theme = StowTheme::global(cx);
     let colors = theme.colors;
     let duration = theme.duration(200);
 

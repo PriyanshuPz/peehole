@@ -3,10 +3,10 @@ use gpui::{
 };
 
 use crate::{
-    app::state::PeeHole,
+    app::state::Stow,
     components::item_icon_mapper::svg_icon,
     models::toast::{Toast, ToastKind},
-    theme::PeeholeTheme,
+    theme::StowTheme,
 };
 
 fn toast_color(kind: ToastKind, danger: Hsla, accent: Hsla) -> Hsla {
@@ -18,8 +18,8 @@ fn toast_color(kind: ToastKind, danger: Hsla, accent: Hsla) -> Hsla {
     }
 }
 
-fn toast_item(toast: &Toast, cx: &mut Context<PeeHole>) -> impl IntoElement + use<> {
-    let theme = PeeholeTheme::global(cx);
+fn toast_item(toast: &Toast, cx: &mut Context<Stow>) -> impl IntoElement + use<> {
+    let theme = StowTheme::global(cx);
     let colors = &theme.colors;
 
     let id = toast.id;
@@ -121,7 +121,7 @@ fn toast_item(toast: &Toast, cx: &mut Context<PeeHole>) -> impl IntoElement + us
         ))
 }
 
-pub fn toast_container(toasts: &[Toast], cx: &mut Context<PeeHole>) -> impl IntoElement + use<> {
+pub fn toast_container(toasts: &[Toast], cx: &mut Context<Stow>) -> impl IntoElement + use<> {
     div()
         .absolute()
         .bottom(px(12.0))

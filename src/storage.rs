@@ -13,8 +13,7 @@ use crate::models::workspace::Workspace;
 use crate::error::{AppError, AppResult};
 
 fn workspace_path() -> AppResult<PathBuf> {
-    let dirs =
-        ProjectDirs::from("in", "P8labs", "Peehole").ok_or(AppError::DirectoryUnavailable)?;
+    let dirs = ProjectDirs::from("in", "P8labs", "Stow").ok_or(AppError::DirectoryUnavailable)?;
 
     Ok(dirs.data_local_dir().join("workspace.json"))
 }
@@ -93,8 +92,7 @@ pub fn save_workspace(workspace: &Workspace) -> AppResult<()> {
 }
 
 fn settings_path() -> AppResult<PathBuf> {
-    let dirs =
-        ProjectDirs::from("in", "P8labs", "Peehole").ok_or(AppError::DirectoryUnavailable)?;
+    let dirs = ProjectDirs::from("in", "P8labs", "Stow").ok_or(AppError::DirectoryUnavailable)?;
 
     Ok(dirs.config_dir().join("settings.json"))
 }

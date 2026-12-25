@@ -4,7 +4,7 @@ use gpui::{Context, Pixels, Point, Window};
 use uuid::Uuid;
 
 use crate::{
-    app::state::PeeHole,
+    app::state::Stow,
     error::{AppError, AppResult},
     models::item::ItemContent,
     platform::{
@@ -14,7 +14,7 @@ use crate::{
     },
 };
 
-impl PeeHole {
+impl Stow {
     pub fn init_drop_target(&mut self, window: &Window, cx: &mut Context<Self>) {
         if self.drag.is_registered() {
             return;

@@ -4,7 +4,7 @@ use windows::{
 };
 
 pub fn show_fatal_error(message: &str) {
-    let title: Vec<u16> = "PeeHole".encode_utf16().chain(Some(0)).collect();
+    let title: Vec<u16> = "Stow".encode_utf16().chain(Some(0)).collect();
 
     let message: Vec<u16> = message.encode_utf16().chain(Some(0)).collect();
 
