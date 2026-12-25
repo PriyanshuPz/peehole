@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/icon.ico" width="100" alt="stow" />
+<img src="assets/icon.png" width="100" alt="stow" />
 
 # stow
 
