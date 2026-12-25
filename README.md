@@ -75,7 +75,6 @@ i don't want it to become another file manager with a ton of features. just a sm
 - [Contributing](CONTRIBUTING.md)
 - [Support](SUPPORT.md)
 - [Security](SECURITY.md)
-- [Changelog](CHANGELOG.md)
 
 ## status
 
