@@ -4,7 +4,10 @@ use crate::{
     app::state::Stow,
     components::{cards::card_size::GridLayout, list_view::list_view, masonry_view::masonry_view},
     models::item::{Item, ItemContent},
-    platform::drag_n_drop::DropContent,
+    platform::drag_n_drop::{
+        DropContent,
+        clipboard::{contains_image, contains_text},
+    },
     state::{editor::EditorState, selection::SelectionState},
 };
 
@@ -129,21 +132,22 @@ pub fn items_view(
                     }
                 }
 
-                // Select all visible items
                 "a" if ctrl => {
                     this.select_all_visible();
                 }
 
-                // Paste text
                 "v" if ctrl => {
-                    if let Some(clipboard) = cx.read_from_clipboard() {
-                        if let Some(text) = clipboard.text() {
-                            this.handle_drop(DropContent::Text(text.to_string()), cx);
+                    if contains_image() {
+                        tracing::warn!("Image paste is not supported yet");
+                    } else if contains_text() {
+                        if let Some(clipboard) = cx.read_from_clipboard() {
+                            if let Some(text) = clipboard.text() {
+                                this.handle_drop(DropContent::Text(text.to_string()), cx);
+                            }
                         }
                     }
                 }
 
-                // Clear search or selection
                 "escape" => {
                     if !this.search.query.is_empty() {
                         this.clear_search(window, cx);

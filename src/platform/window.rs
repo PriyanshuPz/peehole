@@ -10,7 +10,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::ReleaseCapture;
 
 use windows::Win32::UI::WindowsAndMessaging::{
     GWL_EXSTYLE, GetWindowLongPtrW, GetWindowRect, HTCAPTION, HWND_NOTOPMOST, HWND_TOPMOST,
-    IsIconic, IsWindowVisible, SW_HIDE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SendMessageW,
+    IsIconic, IsWindowVisible, PostMessageW, SW_HIDE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
     SetWindowPos, ShowWindow, WM_NCLBUTTONDOWN, WS_EX_TOPMOST,
 };
 
@@ -41,12 +41,12 @@ pub fn start_window_drag(window: &Window) -> AppResult<()> {
         // There may not be an active mouse capture.
         let _ = ReleaseCapture();
 
-        let _ = SendMessageW(
-            hwnd,
+        PostMessageW(
+            Some(hwnd),
             WM_NCLBUTTONDOWN,
-            Some(WPARAM(HTCAPTION as usize)),
-            Some(LPARAM(0)),
-        );
+            WPARAM(HTCAPTION as usize),
+            LPARAM(0),
+        )?;
     }
 
     Ok(())
