@@ -7,6 +7,7 @@ repository = "https://github.com/priyanshupz/stow"
 homepage = "https://p8labs.in"
 edition = "2024"
 build = "build.rs"
+license = "MIT"
 
 [[bin]]
 name = "Stow"
