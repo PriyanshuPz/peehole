@@ -1,3 +1,5 @@
+#Requires -Version 7.0
+
 param(
     [Parameter(Mandatory = $true)]
     [ValidateSet("major", "minor", "patch", "custom")]
@@ -26,6 +28,27 @@ function Invoke-Checked {
     }
 }
 
+function ConvertTo-SemVer {
+    param(
+        [string]$Value
+    )
+
+    $Pattern = '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-((?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*))?$'
+
+    if ($Value -cnotmatch $Pattern) {
+        throw "Invalid release version: $Value"
+    }
+
+    try {
+        return [System.Management.Automation.SemanticVersion]::new(
+            $Value
+        )
+    }
+    catch {
+        throw "Invalid semantic version: $Value"
+    }
+}
+
 # Require a clean Git working tree
 $Status = git status --porcelain
 
@@ -38,6 +61,10 @@ if ($Status) {
 }
 
 $Branch = git branch --show-current
+
+if ($LASTEXITCODE -ne 0) {
+    throw "Failed to read Git branch"
+}
 
 if ($Branch -ne "master") {
     throw "Releases must be created from the master branch"
@@ -57,23 +84,23 @@ if (-not $Match.Success) {
 }
 
 $Current = $Match.Groups[2].Value
+$CurrentSemVer = ConvertTo-SemVer $Current
 
 if ($Bump -eq "custom") {
-    if ($Version -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') {
+    if ([string]::IsNullOrWhiteSpace($Version)) {
         throw "Provide a valid version using -Version"
     }
 
     $Next = $Version
-} else {
-    $Parts = $Current.Split(".")
-
-    if ($Parts.Count -ne 3 -or $Current -notmatch '^\d+\.\d+\.\d+$') {
-        throw "Use -Bump custom for non-standard versions"
+}
+else {
+    if ($CurrentSemVer.PreReleaseLabel) {
+        throw "Use -Bump custom when releasing from a prerelease"
     }
 
-    $Major = [int]$Parts[0]
-    $Minor = [int]$Parts[1]
-    $Patch = [int]$Parts[2]
+    $Major = $CurrentSemVer.Major
+    $Minor = $CurrentSemVer.Minor
+    $Patch = $CurrentSemVer.Patch
 
     switch ($Bump) {
         "major" {
@@ -95,17 +122,46 @@ if ($Bump -eq "custom") {
     $Next = "$Major.$Minor.$Patch"
 }
 
-if ([version]$Next -le [version]$Current) {
+$NextSemVer = ConvertTo-SemVer $Next
+
+# Stow releases start from v1
+if ($NextSemVer.Major -lt 1) {
+    throw "Stow releases must have a major version of at least 1"
+}
+
+# Windows resource version limits
+if (
+    $NextSemVer.Major -gt 65535 -or
+    $NextSemVer.Minor -gt 65535 -or
+    $NextSemVer.Patch -gt 65535
+) {
+    throw "Version exceeds Windows resource version limits"
+}
+
+if ($NextSemVer.CompareTo($CurrentSemVer) -le 0) {
     throw "New version must be greater than current version"
 }
 
 $Tag = "v$Next"
 
-if (git tag --list $Tag) {
+$ExistingTag = git tag --list $Tag
+
+if ($LASTEXITCODE -ne 0) {
+    throw "Failed to check existing tags"
+}
+
+if ($ExistingTag) {
     throw "Tag $Tag already exists"
 }
 
 Write-Host "$Current -> $Next" -ForegroundColor Cyan
+
+if ($NextSemVer.PreReleaseLabel) {
+    Write-Host "Release type: Prerelease" -ForegroundColor Yellow
+}
+else {
+    Write-Host "Release type: Stable" -ForegroundColor Green
+}
 
 $Confirm = Read-Host "Create release $Tag? (y/N)"
 
@@ -153,7 +209,8 @@ if ($Push) {
     )
 
     Write-Host "Release pushed to GitHub" -ForegroundColor Green
-} else {
+}
+else {
     Write-Host "Release created locally" -ForegroundColor Green
     Write-Host "Push using:"
     Write-Host "git push --atomic origin $Branch $Tag"
