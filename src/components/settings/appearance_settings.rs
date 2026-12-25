@@ -4,7 +4,7 @@ use gpui::{
 };
 
 use crate::{
-    app::state::PeeHole,
+    app::state::Stow,
     components::{
         item_icon_mapper::svg_icon, section::section, separator::separator,
         settings::toggle_row::toggle_row,
@@ -12,7 +12,7 @@ use crate::{
     models::appearance::{AccentColor, AppTheme},
     platform::appearance::system_accent_color,
     state::settings::SettingsState,
-    theme::PeeholeTheme,
+    theme::StowTheme,
 };
 
 const ROW_PADDING: f32 = 10.0;
@@ -32,9 +32,9 @@ fn accent_option(
     accent: AccentColor,
     selected: bool,
     color: u32,
-    cx: &mut Context<PeeHole>,
+    cx: &mut Context<Stow>,
 ) -> impl IntoElement + use<> {
-    let theme = PeeholeTheme::global(cx);
+    let theme = StowTheme::global(cx);
     let colors = theme.colors;
     let is_system = accent == AccentColor::System;
 
@@ -84,9 +84,9 @@ fn accent_option(
 fn theme_option(
     theme: AppTheme,
     selected: bool,
-    cx: &mut Context<PeeHole>,
+    cx: &mut Context<Stow>,
 ) -> impl IntoElement + use<> {
-    let colors = PeeholeTheme::global(cx).colors;
+    let colors = StowTheme::global(cx).colors;
 
     let (background, surface, foreground) = match theme {
         AppTheme::System => (0x777777, 0x999999, 0xeeeeee),
@@ -170,9 +170,9 @@ fn theme_option(
 
 pub fn appearance_settings(
     state: &SettingsState,
-    cx: &mut Context<PeeHole>,
+    cx: &mut Context<Stow>,
 ) -> impl IntoElement + use<> {
-    let theme = PeeholeTheme::global(cx);
+    let theme = StowTheme::global(cx);
     let colors = theme.colors;
     let appearance = &state.settings.appearance;
 

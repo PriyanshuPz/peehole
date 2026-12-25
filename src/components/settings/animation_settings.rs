@@ -5,11 +5,11 @@ use gpui::{
 
 use crate::{
     animation::ease_out,
-    app::state::PeeHole,
+    app::state::Stow,
     components::{section::section, separator::separator, settings::toggle_row::toggle_row},
     models::appearance::AnimationSpeed,
     state::settings::SettingsState,
-    theme::PeeholeTheme,
+    theme::StowTheme,
 };
 
 const ROW_PADDING: f32 = 10.0;
@@ -17,9 +17,9 @@ const ROW_PADDING: f32 = 10.0;
 fn animation_speed_option(
     speed: AnimationSpeed,
     selected: bool,
-    cx: &mut Context<PeeHole>,
+    cx: &mut Context<Stow>,
 ) -> impl IntoElement + use<> {
-    let theme = PeeholeTheme::global(cx);
+    let theme = StowTheme::global(cx);
     let colors = theme.colors;
 
     let label = match speed {
@@ -54,15 +54,15 @@ fn animation_speed_option(
         }))
 }
 
-fn theme_animations_enabled(cx: &Context<PeeHole>) -> bool {
-    PeeholeTheme::global(cx).animations_enabled
+fn theme_animations_enabled(cx: &Context<Stow>) -> bool {
+    StowTheme::global(cx).animations_enabled
 }
 
 pub fn animation_settings(
     state: &SettingsState,
-    cx: &mut Context<PeeHole>,
+    cx: &mut Context<Stow>,
 ) -> impl IntoElement + use<> {
-    let theme = PeeholeTheme::global(cx);
+    let theme = StowTheme::global(cx);
     let colors = theme.colors;
     let duration = theme.duration(160);
 

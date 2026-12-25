@@ -3,17 +3,17 @@ use std::path::Path;
 use gpui::{Context, div, prelude::*, px};
 
 use crate::{
-    app::state::PeeHole, components::item_card::item_card, models::item::Item, theme::PeeholeTheme,
+    app::state::Stow, components::item_card::item_card, models::item::Item, theme::StowTheme,
 };
 
 pub fn file_card(
     item: &Item,
     path: &Path,
     selected: bool,
-    cx: &mut Context<PeeHole>,
+    cx: &mut Context<Stow>,
 ) -> gpui::Stateful<gpui::Div> {
     let kind = item.kind();
-    let theme = PeeholeTheme::global(cx);
+    let theme = StowTheme::global(cx);
     let colors = theme.colors;
     let is_dark = theme.is_dark();
 

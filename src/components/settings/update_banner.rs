@@ -1,18 +1,15 @@
 use gpui::{Context, FontWeight, IntoElement, div, prelude::*, px};
 
 use crate::{
-    app::state::{Page, PeeHole},
+    app::state::{Page, Stow},
     components::item_icon_mapper::svg_icon,
     state::updates::UpdatesState,
-    theme::PeeholeTheme,
+    theme::StowTheme,
     updater::state::UpdateState,
 };
 
-pub fn update_banner(
-    updates: &UpdatesState,
-    cx: &mut Context<PeeHole>,
-) -> impl IntoElement + use<> {
-    let colors = PeeholeTheme::global(cx).colors;
+pub fn update_banner(updates: &UpdatesState, cx: &mut Context<Stow>) -> impl IntoElement + use<> {
+    let colors = StowTheme::global(cx).colors;
 
     let status = &updates.status;
     let cancelling = updates.is_cancelled();
@@ -22,9 +19,9 @@ pub fn update_banner(
             "arrow-up-circle",
             "Update available",
             if updates.is_installed() {
-                format!("PeeHole v{} is now available.", update.version,)
+                format!("Stow v{} is now available.", update.version,)
             } else {
-                format!("PeeHole v{} is available on GitHub.", update.version,)
+                format!("Stow v{} is available on GitHub.", update.version,)
             },
             None,
         ),
@@ -64,7 +61,7 @@ pub fn update_banner(
             if cancelling {
                 "Waiting for verification to stop.".to_string()
             } else {
-                format!("Verifying PeeHole v{}.", update.version,)
+                format!("Verifying Stow v{}.", update.version,)
             },
             status.progress(),
         ),
@@ -73,9 +70,9 @@ pub fn update_banner(
             "circle-check",
             "Update downloaded",
             if updates.is_installed() {
-                format!("PeeHole v{} is ready to install.", update.version,)
+                format!("Stow v{} is ready to install.", update.version,)
             } else {
-                format!("PeeHole v{} requires manual installation.", update.version,)
+                format!("Stow v{} requires manual installation.", update.version,)
             },
             None,
         ),

@@ -144,7 +144,7 @@ Invoke-Checked "git" @(
 
 # Create annotated release tag
 Invoke-Checked "git" @(
-    "tag", "-a", $Tag, "-m", "PeeHole $Tag"
+    "tag", "-a", $Tag, "-m", "Stow $Tag"
 )
 
 if ($Push) {

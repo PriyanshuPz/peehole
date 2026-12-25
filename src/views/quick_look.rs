@@ -4,26 +4,26 @@ use gpui::{
 };
 
 use crate::{
-    app::state::PeeHole,
+    app::state::Stow,
     components::quick_look::{quick_look_content, quick_look_unavailable},
     error::{AppError, AppResult, report_error},
     models::{
         appearance::AppTheme,
         item::{Item, ItemContent},
     },
-    theme::PeeholeTheme,
+    theme::StowTheme,
 };
 
 pub struct QuickLook {
     pub item: Item,
     pub focus: FocusHandle,
-    pub owner: WeakEntity<PeeHole>,
+    pub owner: WeakEntity<Stow>,
 
     preview_available: bool,
 }
 
 impl QuickLook {
-    pub fn new(item: Item, owner: WeakEntity<PeeHole>, cx: &App) -> Self {
+    pub fn new(item: Item, owner: WeakEntity<Stow>, cx: &App) -> Self {
         Self {
             item,
             owner,
@@ -162,7 +162,7 @@ impl QuickLook {
 
 impl Render for QuickLook {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = PeeholeTheme::global(cx);
+        let theme = StowTheme::global(cx);
         let colors = theme.colors;
         let is_dark = theme.resolved_theme != AppTheme::Light;
 

@@ -1,11 +1,11 @@
 use gpui::{ClipboardItem, Context};
 
 use crate::{
-    app::state::PeeHole,
+    app::state::Stow,
     diagnostics::{DiagnosticInfo, crashes_directory, logs_directory},
 };
 
-impl PeeHole {
+impl Stow {
     pub fn open_logs_folder(&mut self, cx: &mut Context<Self>) {
         let result = logs_directory().and_then(open::that_detached);
 

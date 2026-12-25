@@ -3,20 +3,20 @@ use gpui::{Context, Entity, IntoElement, div, prelude::*, px};
 use gpui_component::input::InputState;
 
 use crate::{
-    app::state::PeeHole,
+    app::state::Stow,
     components::item_card::{card_label, item_card},
     models::{
         item::{Item, ItemContent},
         item_kind::ItemKind,
     },
-    theme::PeeholeTheme,
+    theme::StowTheme,
 };
 
 pub fn list_card(
     item: &Item,
     selected: bool,
     rename_input: Option<&Entity<InputState>>,
-    cx: &mut Context<PeeHole>,
+    cx: &mut Context<Stow>,
 ) -> impl IntoElement + use<> {
     let description = match &item.content {
         ItemContent::File { path } => {
@@ -42,7 +42,7 @@ pub fn list_card(
 
     let is_file = item.kind() != ItemKind::Text;
 
-    let theme = PeeholeTheme::global(cx);
+    let theme = StowTheme::global(cx);
     let colors = theme.colors;
     let is_dark = theme.is_dark();
 

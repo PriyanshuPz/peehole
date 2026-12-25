@@ -1,13 +1,13 @@
 use gpui::{Context, KeyDownEvent, Window};
 
 use crate::{
-    app::state::{Page, PeeHole},
+    app::state::{Page, Stow},
     error::report_error,
     models::settings::SearchAction,
     platform::drag_n_drop::{DragMode, clipboard::copy_item},
 };
 
-impl PeeHole {
+impl Stow {
     pub fn handle_workspace_keyboard(
         &mut self,
         event: &KeyDownEvent,

@@ -2,23 +2,23 @@ use gpui::{Animation, AnimationExt, Context, FontWeight, IntoElement, div, prelu
 
 use crate::{
     animation::ease_out,
-    app::state::{Page, PeeHole},
+    app::state::{Page, Stow},
     components::item_icon_mapper::svg_icon,
     state::updates::UpdatesState,
-    theme::{PeeholeTheme, colors::ThemeColors},
+    theme::{StowTheme, colors::ThemeColors},
     updater::state::UpdateState,
 };
 
-const REPOSITORY: &str = "https://github.com/priyanshupz/peehole";
+const REPOSITORY: &str = "https://github.com/priyanshupz/stow";
 
 const BUG_REPORT_URL: &str =
-    "https://github.com/priyanshupz/peehole/issues/new?template=bug_report.yml";
+    "https://github.com/priyanshupz/stow/issues/new?template=bug_report.yml";
 
 const FEATURE_REQUEST_URL: &str =
-    "https://github.com/priyanshupz/peehole/issues/new?template=feature_request.yml";
+    "https://github.com/priyanshupz/stow/issues/new?template=feature_request.yml";
 
-fn about_header(cx: &mut Context<PeeHole>) -> impl IntoElement + use<> {
-    let colors = PeeholeTheme::global(cx).colors;
+fn about_header(cx: &mut Context<Stow>) -> impl IntoElement + use<> {
+    let colors = StowTheme::global(cx).colors;
 
     div()
         .w_full()
@@ -104,10 +104,10 @@ fn action_button(
     label: &'static str,
     enabled: bool,
     primary: bool,
-    on_click: impl Fn(&mut PeeHole, &mut gpui::Window, &mut Context<PeeHole>) + 'static,
-    cx: &mut Context<PeeHole>,
+    on_click: impl Fn(&mut Stow, &mut gpui::Window, &mut Context<Stow>) + 'static,
+    cx: &mut Context<Stow>,
 ) -> impl IntoElement {
-    let colors = PeeholeTheme::global(cx).colors;
+    let colors = StowTheme::global(cx).colors;
 
     div()
         .id(id)
@@ -164,7 +164,7 @@ fn update_progress_bar(progress: f32, colors: ThemeColors) -> impl IntoElement +
         )
 }
 
-fn update_actions(updates: &UpdatesState, cx: &mut Context<PeeHole>) -> impl IntoElement + use<> {
+fn update_actions(updates: &UpdatesState, cx: &mut Context<Stow>) -> impl IntoElement + use<> {
     let container = div().w_full().flex().flex_col().gap_2();
 
     let cancelling = updates.is_cancelled();
@@ -301,8 +301,8 @@ fn format_bytes(bytes: u64) -> String {
     }
 }
 
-fn update_section(updates: &UpdatesState, cx: &mut Context<PeeHole>) -> impl IntoElement + use<> {
-    let colors = PeeholeTheme::global(cx).colors;
+fn update_section(updates: &UpdatesState, cx: &mut Context<Stow>) -> impl IntoElement + use<> {
+    let colors = StowTheme::global(cx).colors;
 
     let status = &updates.status;
     let cancelling = updates.is_cancelled();
@@ -334,19 +334,19 @@ fn update_section(updates: &UpdatesState, cx: &mut Context<PeeHole>) -> impl Int
             "Update available",
             if updates.is_installed() {
                 format!(
-                    "PeeHole v{} is available. Download size: {}.",
+                    "Stow v{} is available. Download size: {}.",
                     update.version,
                     format_bytes(update.installer.size),
                 )
             } else if updates.is_portable() {
                 format!(
-                    "PeeHole v{} is available. \
+                    "Stow v{} is available. \
              Download the portable version from GitHub.",
                     update.version,
                 )
             } else {
                 format!(
-                    "PeeHole v{} is available. \
+                    "Stow v{} is available. \
              Manual installation is recommended.",
                     update.version,
                 )
@@ -366,7 +366,7 @@ fn update_section(updates: &UpdatesState, cx: &mut Context<PeeHole>) -> impl Int
                 "Downloading update"
             },
             format!(
-                "PeeHole v{} · {} of {}",
+                "Stow v{} · {} of {}",
                 update.version,
                 format_bytes(*downloaded),
                 format_bytes(*total),
@@ -384,7 +384,7 @@ fn update_section(updates: &UpdatesState, cx: &mut Context<PeeHole>) -> impl Int
                 "Waiting for verification to stop.".to_string()
             } else {
                 format!(
-                    "Verifying the authenticity and integrity of PeeHole v{}.",
+                    "Verifying the authenticity and integrity of Stow v{}.",
                     update.version,
                 )
             },
@@ -394,10 +394,7 @@ fn update_section(updates: &UpdatesState, cx: &mut Context<PeeHole>) -> impl Int
         UpdateState::ReadyToInstall { update, .. } => (
             "circle-check",
             "Update ready",
-            format!(
-                "PeeHole v{} has been downloaded and verified.",
-                update.version,
-            ),
+            format!("Stow v{} has been downloaded and verified.", update.version,),
             colors.accent,
         ),
 
@@ -505,9 +502,9 @@ fn support_row(
     icon: &'static str,
     title: &'static str,
     url: impl Into<String>,
-    cx: &mut Context<PeeHole>,
+    cx: &mut Context<Stow>,
 ) -> impl IntoElement {
-    let colors = PeeholeTheme::global(cx).colors;
+    let colors = StowTheme::global(cx).colors;
     let url = url.into();
 
     div()
@@ -547,8 +544,8 @@ fn support_row(
         }))
 }
 
-fn support_section(cx: &mut Context<PeeHole>) -> impl IntoElement + use<> {
-    let colors = PeeholeTheme::global(cx).colors;
+fn support_section(cx: &mut Context<Stow>) -> impl IntoElement + use<> {
+    let colors = StowTheme::global(cx).colors;
 
     div()
         .w_full()
@@ -618,8 +615,8 @@ fn about_footer(colors: ThemeColors) -> impl IntoElement + use<> {
         .child("Made with Rust")
 }
 
-pub fn about_page(updates: &UpdatesState, cx: &mut Context<PeeHole>) -> impl IntoElement + use<> {
-    let theme = PeeholeTheme::global(cx);
+pub fn about_page(updates: &UpdatesState, cx: &mut Context<Stow>) -> impl IntoElement + use<> {
+    let theme = StowTheme::global(cx);
     let colors = theme.colors;
     let duration = theme.duration(200);
 

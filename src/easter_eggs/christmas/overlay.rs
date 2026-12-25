@@ -44,7 +44,7 @@ impl HatWindow {
         let hwnd = unsafe {
             CreateWindowExW(
                 WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
-                w!("PeeHole.ChristmasHat"),
+                w!("Stow.ChristmasHat"),
                 w!(""),
                 WS_POPUP,
                 0,
@@ -188,14 +188,14 @@ fn register_window_class(instance: HINSTANCE) -> AppResult<()> {
     unsafe {
         let mut existing = WNDCLASSW::default();
 
-        if GetClassInfoW(Some(instance), w!("PeeHole.ChristmasHat"), &mut existing).is_ok() {
+        if GetClassInfoW(Some(instance), w!("Stow.ChristmasHat"), &mut existing).is_ok() {
             return Ok(());
         }
 
         let class = WNDCLASSW {
             hInstance: instance,
             lpfnWndProc: Some(hat_proc),
-            lpszClassName: w!("PeeHole.ChristmasHat"),
+            lpszClassName: w!("Stow.ChristmasHat"),
             ..Default::default()
         };
 

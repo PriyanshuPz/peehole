@@ -21,10 +21,10 @@ mod views;
 mod easter_eggs;
 
 use crate::{
-    app::state::PeeHole,
+    app::state::Stow,
     error::{AppError, report_error, report_fatal_error, report_fatal_error_with_title},
     storage::{load_settings, load_workspace},
-    theme::PeeholeTheme,
+    theme::StowTheme,
 };
 
 use assets::Assets;
@@ -87,7 +87,7 @@ fn main() {
                 }
             };
 
-            PeeholeTheme::apply(&settings.appearance, None, cx);
+            StowTheme::apply(&settings.appearance, None, cx);
 
             tracing::debug!("Application theme initialized");
 
@@ -103,7 +103,7 @@ fn main() {
                     ..Default::default()
                 },
                 move |_, cx| {
-                    let app = PeeHole::new(cx, settings, workspace);
+                    let app = Stow::new(cx, settings, workspace);
 
                     cx.new(|_| app)
                 },
@@ -121,7 +121,7 @@ fn main() {
 
                         report_fatal_error("startup.window.open", &AppError::WindowCreation);
 
-                        let _ = cx.update(|cx| cx.quit());
+                        cx.update(|cx| cx.quit());
 
                         return;
                     }
@@ -182,7 +182,7 @@ fn main() {
 
                     report_fatal_error("startup.window.init", &AppError::WindowInitialization);
 
-                    let _ = cx.update(|cx| cx.quit());
+                    cx.update(|cx| cx.quit());
                 }
             })
             .detach();

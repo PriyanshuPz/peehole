@@ -5,10 +5,10 @@ use gpui::{Animation, AnimationExt, Context, MouseButton, div, prelude::*, px};
 use gpui_component::input::Input;
 
 use crate::{
-    app::state::PeeHole,
+    app::state::Stow,
     components::item_icon_mapper::svg_icon,
     state::search::{SearchFilter, SearchState},
-    theme::{PeeholeTheme, colors::ThemeColors},
+    theme::{StowTheme, colors::ThemeColors},
 };
 
 fn ease_out(t: f32) -> f32 {
@@ -18,9 +18,9 @@ fn ease_out(t: f32) -> f32 {
 pub fn search_bar(
     search: &SearchState,
     visible_count: usize,
-    cx: &mut Context<PeeHole>,
+    cx: &mut Context<Stow>,
 ) -> impl IntoElement + use<> {
-    let theme = PeeholeTheme::global(cx);
+    let theme = StowTheme::global(cx);
     let colors = theme.colors;
     let duration = theme.duration(140);
 
@@ -128,7 +128,7 @@ pub fn search_bar(
 fn clear_button(
     colors: ThemeColors,
     duration: Duration,
-    cx: &mut Context<PeeHole>,
+    cx: &mut Context<Stow>,
 ) -> impl IntoElement + use<> {
     let button = div()
         .id("clear-search")
@@ -170,7 +170,7 @@ fn filter_button(
     active_filter: SearchFilter,
     colors: ThemeColors,
     duration: Duration,
-    cx: &mut Context<PeeHole>,
+    cx: &mut Context<Stow>,
 ) -> impl IntoElement + use<> {
     let active = filter == active_filter;
 

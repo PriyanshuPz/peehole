@@ -2,10 +2,10 @@ use gpui::{Animation, AnimationExt, Context, MouseButton, Window, div, prelude::
 
 use crate::{
     animation::spring_out,
-    app::state::PeeHole,
+    app::state::Stow,
     components::item_icon_mapper::svg_icon,
     models::context_menu::{ContextMenuAction, ContextMenuState, ContextMenuTarget},
-    theme::PeeholeTheme,
+    theme::StowTheme,
 };
 
 const MENU_WIDTH: f32 = 220.0;
@@ -77,9 +77,9 @@ fn menu_entries(target: ContextMenuTarget) -> Vec<MenuEntry> {
 pub fn context_menu(
     state: &ContextMenuState,
     window: &Window,
-    cx: &mut Context<PeeHole>,
+    cx: &mut Context<Stow>,
 ) -> impl IntoElement + use<> {
-    let theme = PeeholeTheme::global(cx);
+    let theme = StowTheme::global(cx);
     let colors = theme.colors;
     let duration = theme.duration(160);
 

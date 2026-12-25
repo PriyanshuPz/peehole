@@ -4,22 +4,22 @@ use gpui::{
 };
 
 use crate::{
-    app::state::{Page, PeeHole},
+    app::state::{Page, Stow},
     components::{
         context_menu::context_menu, drag_bar::drag_bar, text_edit_modal::text_edit_modal,
         toast::toast_container,
     },
     easter_eggs::christmas::snow::snowfall,
     models::appearance::AppTheme,
-    theme::PeeholeTheme,
+    theme::StowTheme,
     views::{
         about::about_page, diagnostics::diagnostics_page, home::home_page, settings::settings_page,
     },
 };
 
-impl Render for PeeHole {
+impl Render for Stow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = PeeholeTheme::global(cx);
+        let theme = StowTheme::global(cx);
         let colors = theme.colors;
 
         let background_opacity = match theme.resolved_theme {
@@ -47,7 +47,7 @@ impl Render for PeeHole {
         let menu_state = self.context_menu.clone();
 
         div()
-            .id("peehole-root")
+            .id("stow-root")
             .size_full()
             .flex()
             .flex_col()

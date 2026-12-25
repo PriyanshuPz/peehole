@@ -1,6 +1,6 @@
 # Changelog
 
-Notable changes will be recorded here. Versions follow semantic versioning. See [GitHub Releases](https://github.com/priyanshupz/peehole/releases) for published release notes.
+Notable changes will be recorded here. Versions follow semantic versioning. See [GitHub Releases](https://github.com/priyanshupz/stow/releases) for published release notes.
 
 ## Unreleased
 

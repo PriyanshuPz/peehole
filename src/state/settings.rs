@@ -12,7 +12,7 @@ use crate::{
         window::{is_window_pinned, set_window_pin, toggle_window_pin},
     },
     storage::save_settings,
-    theme::PeeholeTheme,
+    theme::StowTheme,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -247,7 +247,7 @@ impl SettingsState {
     // Appearance settings
 
     pub fn apply_appearance(&self, window: Option<&mut Window>, cx: &mut App) {
-        PeeholeTheme::apply(&self.settings.appearance, window, cx);
+        StowTheme::apply(&self.settings.appearance, window, cx);
     }
 
     pub fn set_theme(

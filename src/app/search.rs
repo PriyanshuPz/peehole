@@ -1,9 +1,9 @@
 use gpui::{AppContext, Context, Window};
 use gpui_component::input::{InputEvent, InputState};
 
-use crate::{app::state::PeeHole, state::search::SearchFilter};
+use crate::{app::state::Stow, state::search::SearchFilter};
 
-impl PeeHole {
+impl Stow {
     pub fn init_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.search.is_initialized() {
             return;

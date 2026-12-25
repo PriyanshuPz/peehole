@@ -4,9 +4,9 @@ use gpui::{
 };
 
 use crate::{
-    app::state::PeeHole,
+    app::state::Stow,
     components::settings::{settings_label::setting_label, toggle_switch::toggle_switch},
-    theme::PeeholeTheme,
+    theme::StowTheme,
 };
 
 const ROW_PADDING: f32 = 10.0;
@@ -16,10 +16,10 @@ pub fn toggle_row(
     title: &'static str,
     description: &'static str,
     enabled: bool,
-    on_toggle: impl Fn(&mut PeeHole, &mut Window, &mut Context<PeeHole>) + 'static,
-    cx: &mut Context<PeeHole>,
+    on_toggle: impl Fn(&mut Stow, &mut Window, &mut Context<Stow>) + 'static,
+    cx: &mut Context<Stow>,
 ) -> impl IntoElement {
-    let colors = PeeholeTheme::global(cx).colors;
+    let colors = StowTheme::global(cx).colors;
 
     div()
         .id(id)

@@ -1,7 +1,7 @@
 use gpui::{Context, IntoElement, MouseButton, ParentElement, Window, div, prelude::*, px};
 
 use crate::{
-    app::state::PeeHole,
+    app::state::Stow,
     components::{cards::card_size::GridLayout, list_view::list_view, masonry_view::masonry_view},
     models::item::{Item, ItemContent},
     platform::drag_n_drop::DropContent,
@@ -13,7 +13,7 @@ pub fn items_view(
     selection: &SelectionState,
     editor: &EditorState,
     window: &Window,
-    cx: &mut Context<PeeHole>,
+    cx: &mut Context<Stow>,
 ) -> impl IntoElement + use<> {
     const PADDING: f32 = 12.0;
     const TOP_PADDING: f32 = 4.0;

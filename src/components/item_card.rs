@@ -6,18 +6,14 @@ use gpui::{
 use gpui_component::input::{Input, InputState};
 
 use crate::{
-    app::state::PeeHole,
+    app::state::Stow,
     models::item::Item,
-    theme::{PeeholeTheme, colors::ThemeColors},
+    theme::{StowTheme, colors::ThemeColors},
 };
 
-pub fn item_card(
-    item: &Item,
-    selected: bool,
-    cx: &mut Context<PeeHole>,
-) -> gpui::Stateful<gpui::Div> {
+pub fn item_card(item: &Item, selected: bool, cx: &mut Context<Stow>) -> gpui::Stateful<gpui::Div> {
     let id = item.id;
-    let colors = PeeholeTheme::global(cx).colors;
+    let colors = StowTheme::global(cx).colors;
 
     let background = if selected {
         colors.selection

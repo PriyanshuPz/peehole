@@ -10,7 +10,7 @@ use tracing_appender::{
 use tracing_subscriber::{EnvFilter, layer::SubscriberExt, util::SubscriberInitExt};
 
 pub fn logs_directory() -> std::io::Result<PathBuf> {
-    let dirs = ProjectDirs::from("in", "P8labs", "Peehole")
+    let dirs = ProjectDirs::from("in", "P8labs", "Stow")
         .ok_or_else(|| std::io::Error::other("Application data directory unavailable"))?;
 
     let directory = dirs.data_local_dir().join("logs");
@@ -33,7 +33,7 @@ pub fn init_logging() -> anyhow::Result<WorkerGuard> {
 
     let appender = RollingFileAppender::builder()
         .rotation(Rotation::DAILY)
-        .filename_prefix("peehole")
+        .filename_prefix("stow")
         .filename_suffix("log")
         .max_log_files(7)
         .build(directory)?;
@@ -41,9 +41,9 @@ pub fn init_logging() -> anyhow::Result<WorkerGuard> {
     let (writer, guard) = tracing_appender::non_blocking(appender);
 
     let default_filter = if cfg!(debug_assertions) {
-        "warn,peehole=debug"
+        "warn,stow=debug"
     } else {
-        "warn,peehole=info"
+        "warn,stow=info"
     };
 
     let filter =
@@ -77,7 +77,7 @@ pub fn init_logging() -> anyhow::Result<WorkerGuard> {
         architecture = std::env::consts::ARCH,
         platform = std::env::consts::OS,
         debug = cfg!(debug_assertions),
-        "PeeHole started"
+        "Stow started"
     );
 
     LOGGING_ACTIVE.store(true, Ordering::Relaxed);

@@ -2,11 +2,11 @@
   #error AppVersion must be supplied by the packaging script
 #endif
 
-#define AppName "PeeHole"
+#define AppName "Stow"
 #define AppPublisher "P8labs"
 #define AppURL "https://p8labs.in"
-#define AppRepository "https://github.com/priyanshupz/peehole"
-#define AppExeName "PeeHole.exe"
+#define AppRepository "https://github.com/priyanshupz/stow"
+#define AppExeName "Stow.exe"
 
 [Setup]
 AppId={{E57C3E89-9B72-4D14-AB87-934E8D234F10}
@@ -19,8 +19,8 @@ AppPublisherURL={#AppURL}
 AppSupportURL={#AppRepository}/issues
 AppUpdatesURL={#AppRepository}/releases
 
-DefaultDirName={localappdata}\Programs\PeeHole
-DefaultGroupName=PeeHole
+DefaultDirName={localappdata}\Programs\Stow
+DefaultGroupName=Stow
 
 PrivilegesRequired=lowest
 DisableProgramGroupPage=yes
@@ -38,7 +38,7 @@ UsePreviousGroup=yes
 UsePreviousTasks=yes
 
 OutputDir=..\dist
-OutputBaseFilename=PeeHole-v{#AppVersion}-windows-x64-setup
+OutputBaseFilename=Stow-v{#AppVersion}-windows-x64-setup
 
 SetupIconFile=..\assets\icon.ico
 UninstallDisplayIcon={app}\{#AppExeName}
@@ -58,7 +58,7 @@ CreateUninstallRegKey=yes
 SetupLogging=yes
 
 VersionInfoCompany={#AppPublisher}
-VersionInfoDescription=PeeHole Installer
+VersionInfoDescription=Stow Installer
 VersionInfoProductName={#AppName}
 VersionInfoProductTextVersion={#AppVersion}
 VersionInfoTextVersion={#AppVersion}
@@ -74,7 +74,7 @@ Name: "desktopicon"; \
     Flags: unchecked
 
 Name: "startup"; \
-    Description: "Launch PeeHole when Windows starts"; \
+    Description: "Launch Stow when Windows starts"; \
     GroupDescription: "Startup:"; \
     Flags: unchecked
 
@@ -84,11 +84,11 @@ Source: "..\dist\portable\*"; \
     Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\PeeHole"; \
+Name: "{autoprograms}\Stow"; \
     Filename: "{app}\{#AppExeName}"; \
     WorkingDir: "{app}"
 
-Name: "{autodesktop}\PeeHole"; \
+Name: "{autodesktop}\Stow"; \
     Filename: "{app}\{#AppExeName}"; \
     WorkingDir: "{app}"; \
     Tasks: desktopicon
@@ -96,7 +96,7 @@ Name: "{autodesktop}\PeeHole"; \
 [Registry]
 ; Register the application executable
 Root: HKCU; \
-    Subkey: "Software\Microsoft\Windows\CurrentVersion\App Paths\PeeHole.exe"; \
+    Subkey: "Software\Microsoft\Windows\CurrentVersion\App Paths\Stow.exe"; \
     ValueType: string; \
     ValueName: ""; \
     ValueData: "{app}\{#AppExeName}"; \
@@ -106,7 +106,7 @@ Root: HKCU; \
 Root: HKCU; \
     Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; \
     ValueType: string; \
-    ValueName: "PeeHole"; \
+    ValueName: "Stow"; \
     ValueData: """{app}\{#AppExeName}"""; \
     Tasks: startup; \
     Flags: uninsdeletevalue
@@ -115,27 +115,27 @@ Root: HKCU; \
 Root: HKCU; \
     Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; \
     ValueType: none; \
-    ValueName: "PeeHole"; \
+    ValueName: "Stow"; \
     Tasks: not startup; \
     Flags: deletevalue
 
 ; Installation metadata
 Root: HKCU; \
-    Subkey: "Software\P8labs\PeeHole"; \
+    Subkey: "Software\P8labs\Stow"; \
     ValueType: string; \
     ValueName: "InstallPath"; \
     ValueData: "{app}"; \
     Flags: uninsdeletekey
 
 Root: HKCU; \
-    Subkey: "Software\P8labs\PeeHole"; \
+    Subkey: "Software\P8labs\Stow"; \
     ValueType: string; \
     ValueName: "Version"; \
     ValueData: "{#AppVersion}"
 
 [Run]
 Filename: "{app}\{#AppExeName}"; \
-    Description: "Launch PeeHole"; \
+    Description: "Launch Stow"; \
     WorkingDir: "{app}"; \
     Flags: nowait postinstall skipifsilent
 

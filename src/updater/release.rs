@@ -63,7 +63,7 @@ impl GitHubRelease {
     pub fn into_update(self) -> AppResult<AvailableUpdate> {
         let version = self.version()?;
 
-        let installer_name = format!("PeeHole-v{version}-windows-x64-setup.exe");
+        let installer_name = format!("Stow-v{version}-windows-x64-setup.exe");
 
         let installer = self
             .find_asset(&installer_name)?
@@ -97,7 +97,7 @@ impl GitHubRelease {
         );
 
         Ok(AvailableUpdate {
-            name: self.name.unwrap_or_else(|| format!("PeeHole v{version}")),
+            name: self.name.unwrap_or_else(|| format!("Stow v{version}")),
 
             version,
             notes: self.body.unwrap_or_default(),

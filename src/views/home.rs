@@ -5,7 +5,7 @@ use gpui::{
 
 use crate::{
     animation::ease_out,
-    app::{selection::visible_items, state::PeeHole},
+    app::{selection::visible_items, state::Stow},
     components::{item_icon_mapper::svg_icon, item_view::items_view, search_bar::search_bar},
     models::workspace::Workspace,
     platform::drag_n_drop::DropContent,
@@ -14,7 +14,7 @@ use crate::{
         search::{SearchFilter, SearchState},
         selection::SelectionState,
     },
-    theme::{PeeholeTheme, colors::ThemeColors},
+    theme::{StowTheme, colors::ThemeColors},
 };
 
 pub fn home_page(
@@ -23,7 +23,7 @@ pub fn home_page(
     editor: &EditorState,
     search: &SearchState,
     window: &mut Window,
-    cx: &mut Context<PeeHole>,
+    cx: &mut Context<Stow>,
 ) -> impl IntoElement + use<> {
     let visible_items = visible_items(workspace, search);
     let visible_count = visible_items.len();
@@ -67,7 +67,7 @@ fn workspace_state(
     id: &'static str,
     focus: &FocusHandle,
     is_search_state: bool,
-    cx: &mut Context<PeeHole>,
+    cx: &mut Context<Stow>,
 ) -> gpui::Stateful<gpui::Div> {
     div()
         .id(id)
@@ -133,8 +133,8 @@ fn workspace_state(
         )
 }
 
-fn empty_view(focus: &FocusHandle, cx: &mut Context<PeeHole>) -> impl IntoElement + use<> {
-    let theme = PeeholeTheme::global(cx);
+fn empty_view(focus: &FocusHandle, cx: &mut Context<Stow>) -> impl IntoElement + use<> {
+    let theme = StowTheme::global(cx);
     let colors = theme.colors;
     let duration = theme.duration(220);
 
@@ -236,8 +236,8 @@ fn empty_view(focus: &FocusHandle, cx: &mut Context<PeeHole>) -> impl IntoElemen
         )
 }
 
-fn no_results_view(focus: &FocusHandle, cx: &mut Context<PeeHole>) -> impl IntoElement + use<> {
-    let theme = PeeholeTheme::global(cx);
+fn no_results_view(focus: &FocusHandle, cx: &mut Context<Stow>) -> impl IntoElement + use<> {
+    let theme = StowTheme::global(cx);
     let colors = theme.colors;
     let duration = theme.duration(180);
 

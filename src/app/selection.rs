@@ -1,7 +1,7 @@
 use uuid::Uuid;
 
 use crate::{
-    app::state::PeeHole,
+    app::state::Stow,
     models::{item::Item, workspace::Workspace},
     state::search::SearchState,
 };
@@ -19,7 +19,7 @@ pub fn visible_items<'a>(workspace: &'a Workspace, search: &SearchState) -> Vec<
     items
 }
 
-impl PeeHole {
+impl Stow {
     pub fn visible_item_ids(&self) -> Vec<Uuid> {
         visible_items(&self.workspace, &self.search)
             .into_iter()

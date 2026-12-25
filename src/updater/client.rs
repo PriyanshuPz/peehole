@@ -10,7 +10,7 @@ use crate::{
 
 use super::release::{AvailableUpdate, GitHubRelease};
 
-const RELEASES_URL: &str = "https://api.github.com/repos/priyanshupz/peehole/releases?per_page=100";
+const RELEASES_URL: &str = "https://api.github.com/repos/priyanshupz/stow/releases?per_page=100";
 
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(20);
 
@@ -32,7 +32,7 @@ pub fn check_for_updates(channel: UpdateChannel) -> AppResult<Option<AvailableUp
 
     let releases: Vec<GitHubRelease> = agent
         .get(RELEASES_URL)
-        .header("User-Agent", concat!("PeeHole/", env!("CARGO_PKG_VERSION")))
+        .header("User-Agent", concat!("Stow/", env!("CARGO_PKG_VERSION")))
         .header("Accept", "application/vnd.github+json")
         .header("X-GitHub-Api-Version", "2022-11-28")
         .call()

@@ -73,7 +73,7 @@ pub fn init_tray(window: &Window) -> AppResult<()> {
         ..Default::default()
     };
 
-    let tooltip: Vec<u16> = "PeeHole".encode_utf16().collect();
+    let tooltip: Vec<u16> = "Stow".encode_utf16().collect();
 
     data.szTip[..tooltip.len()].copy_from_slice(&tooltip);
 
@@ -250,11 +250,11 @@ pub fn show_tray_menu(hwnd: HWND) -> AppResult<()> {
     let menu = TrayMenu::new()?;
 
     unsafe {
-        AppendMenuW(menu.0, MF_STRING, MENU_OPEN, w!("Open PeeHole"))?;
+        AppendMenuW(menu.0, MF_STRING, MENU_OPEN, w!("Open Stow"))?;
 
         AppendMenuW(menu.0, MF_SEPARATOR, 0, None)?;
 
-        AppendMenuW(menu.0, MF_STRING, MENU_QUIT, w!("Quit PeeHole"))?;
+        AppendMenuW(menu.0, MF_STRING, MENU_QUIT, w!("Quit Stow"))?;
 
         let mut cursor = POINT::default();
 

@@ -5,7 +5,7 @@ use gpui_component::{
     input::{Textarea, TextareaState},
 };
 
-use crate::{animation::spring_out, app::state::PeeHole, theme::PeeholeTheme};
+use crate::{animation::spring_out, app::state::Stow, theme::StowTheme};
 
 fn ease_out(t: f32) -> f32 {
     1.0 - (1.0 - t).powi(3)
@@ -13,9 +13,9 @@ fn ease_out(t: f32) -> f32 {
 
 pub fn text_edit_modal(
     input: &Entity<TextareaState>,
-    cx: &mut Context<PeeHole>,
+    cx: &mut Context<Stow>,
 ) -> impl IntoElement + use<> {
-    let theme = PeeholeTheme::global(cx);
+    let theme = StowTheme::global(cx);
     let colors = theme.colors;
 
     let backdrop_duration = theme.duration(180);

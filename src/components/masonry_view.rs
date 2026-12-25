@@ -5,7 +5,7 @@ use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 use uuid::Uuid;
 
 use crate::{
-    app::state::PeeHole,
+    app::state::Stow,
     components::{
         cards::{
             card_size::{GAP, GridLayout},
@@ -16,7 +16,7 @@ use crate::{
     },
     models::item::{Item, ItemContent},
     state::editor::EditorState,
-    theme::PeeholeTheme,
+    theme::StowTheme,
 };
 
 fn flush_columns(rows: &mut Vec<AnyElement>, columns: &mut [Vec<AnyElement>]) {
@@ -51,10 +51,10 @@ pub fn masonry_view(
     items: &[&Item],
     selected_items: &HashSet<Uuid>,
     editor: &EditorState,
-    cx: &mut Context<PeeHole>,
+    cx: &mut Context<Stow>,
 ) -> impl IntoElement + use<> {
     let column_count = layout.columns.max(1);
-    let colors = PeeholeTheme::global(cx).colors;
+    let colors = StowTheme::global(cx).colors;
 
     let mut rows = Vec::<AnyElement>::new();
 

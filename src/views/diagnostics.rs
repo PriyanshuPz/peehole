@@ -2,14 +2,14 @@ use gpui::{Animation, AnimationExt, Context, IntoElement, div, prelude::*, px, r
 
 use crate::{
     animation::ease_out,
-    app::state::{Page, PeeHole},
+    app::state::{Page, Stow},
     components::item_icon_mapper::svg_icon,
     diagnostics::{DiagnosticInfo, is_logging_active},
-    theme::{PeeholeTheme, colors::ThemeColors},
+    theme::{StowTheme, colors::ThemeColors},
 };
 
-fn diagnostics_header(cx: &mut Context<PeeHole>) -> impl IntoElement + use<> {
-    let colors = PeeholeTheme::global(cx).colors;
+fn diagnostics_header(cx: &mut Context<Stow>) -> impl IntoElement + use<> {
+    let colors = StowTheme::global(cx).colors;
 
     div()
         .w_full()
@@ -96,8 +96,8 @@ fn action_row(
     description: &'static str,
     trailing_icon: &'static str,
     colors: ThemeColors,
-    on_click: impl Fn(&mut PeeHole, &mut Context<PeeHole>) + 'static,
-    cx: &mut Context<PeeHole>,
+    on_click: impl Fn(&mut Stow, &mut Context<Stow>) + 'static,
+    cx: &mut Context<Stow>,
 ) -> impl IntoElement {
     div()
         .id(id)
@@ -155,7 +155,7 @@ fn application_information(colors: ThemeColors) -> impl IntoElement {
         .child(detail_row("Build type", info.build_type, colors))
 }
 
-fn logging_section(colors: ThemeColors, cx: &mut Context<PeeHole>) -> impl IntoElement + use<> {
+fn logging_section(colors: ThemeColors, cx: &mut Context<Stow>) -> impl IntoElement + use<> {
     let active = is_logging_active();
 
     let status_color = if active {
@@ -226,7 +226,7 @@ fn logging_section(colors: ThemeColors, cx: &mut Context<PeeHole>) -> impl IntoE
         ))
 }
 
-fn support_section(colors: ThemeColors, cx: &mut Context<PeeHole>) -> impl IntoElement + use<> {
+fn support_section(colors: ThemeColors, cx: &mut Context<Stow>) -> impl IntoElement + use<> {
     div()
         .w_full()
         .flex()
@@ -259,8 +259,8 @@ fn support_section(colors: ThemeColors, cx: &mut Context<PeeHole>) -> impl IntoE
         ))
 }
 
-pub fn diagnostics_page(cx: &mut Context<PeeHole>) -> impl IntoElement + use<> {
-    let theme = PeeholeTheme::global(cx);
+pub fn diagnostics_page(cx: &mut Context<Stow>) -> impl IntoElement + use<> {
+    let theme = StowTheme::global(cx);
     let colors = theme.colors;
     let duration = theme.duration(200);
 

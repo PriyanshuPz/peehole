@@ -24,17 +24,16 @@ fn main() {
 
     res.set_icon("assets/icon.ico");
 
-    res.set("ProductName", "PeeHole");
+    res.set("ProductName", "Stow");
     res.set("FileDescription", env!("CARGO_PKG_DESCRIPTION"));
     res.set("CompanyName", "P8labs");
     res.set("LegalCopyright", "Copyright (C) 2026 P8labs");
-    res.set("OriginalFilename", "PeeHole.exe");
-    res.set("InternalName", "PeeHole");
+    res.set("OriginalFilename", "Stow.exe");
+    res.set("InternalName", "Stow");
     res.set("ProductVersion", version);
     res.set("FileVersion", &format!("{major}.{minor}.{patch}.0"));
 
     res.set_version_info(VersionInfo::PRODUCTVERSION, numeric_version);
-
     res.set_version_info(VersionInfo::FILEVERSION, numeric_version);
 
     res.compile().expect("Failed to compile Windows resources");

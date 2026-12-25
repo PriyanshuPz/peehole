@@ -5,13 +5,13 @@ use gpui_component::input::{InputEvent, InputState, TextareaState};
 use uuid::Uuid;
 
 use crate::{
-    app::state::PeeHole,
+    app::state::Stow,
     error::{AppError, AppResult},
     models::item::ItemContent,
 };
 
 // File renaming
-impl PeeHole {
+impl Stow {
     fn rename_filename(&self, id: Uuid) -> AppResult<String> {
         let item = self
             .workspace
@@ -164,7 +164,7 @@ impl PeeHole {
 }
 
 // Text editing
-impl PeeHole {
+impl Stow {
     fn editable_text(&self, id: Uuid) -> AppResult<String> {
         let item = self
             .workspace

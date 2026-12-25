@@ -3,7 +3,7 @@ use std::{sync::mpsc::TryRecvError, time::Duration};
 use gpui::{Context, Window};
 
 use crate::{
-    app::state::{Page, PeeHole},
+    app::state::{Page, Stow},
     error::AppResult,
     platform::events::{self, NativeEvent},
 };
@@ -11,7 +11,7 @@ use crate::{
 const EVENT_POLL_INTERVAL: Duration = Duration::from_millis(16);
 const MAX_EVENTS_PER_POLL: usize = 64;
 
-impl PeeHole {
+impl Stow {
     pub fn init_native_events(
         &mut self,
         window: &mut Window,

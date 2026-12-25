@@ -3,8 +3,8 @@
 Use Windows x64, Rust stable with the MSVC toolchain, Visual Studio Build Tools with Desktop development with C++, a Windows SDK and Git. Inno Setup 6 is required for packaging.
 
 ```powershell
-git clone https://github.com/priyanshupz/peehole.git
-cd peehole
+git clone https://github.com/priyanshupz/stow.git
+cd stow
 rustup target add x86_64-pc-windows-msvc
 rustup component add rustfmt clippy
 cargo run --locked --target x86_64-pc-windows-msvc
